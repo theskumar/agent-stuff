@@ -17,7 +17,7 @@
 
 ## What must not reach the screen
 
-Crop, cut or speed past these, then prove it with `check/ocr_scan.sh` and `check/redbar.py`:
+Crop, cut or speed past these, then prove it with `check/qa.py --banned` (OCR and red-bar scans):
 
 - names of people who aren't part of the story (CI "Started by" fields show the token owner, not who did the work);
 - red "failed" statuses, warnings like "checks haven't completed", and other people's runs in shared tables;

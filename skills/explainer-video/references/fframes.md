@@ -10,10 +10,10 @@ Read the `fframes-video` skill first. This file covers only what it leaves out, 
 
 ## Timing from narration
 
-- A script reads `lines.json` and `durations.json`, adds per-line gaps, and prints a Rust table `const VO: [(id, start, dur, caption); N]` plus the scene cuts.
+- Voice, align and time the lines as in the HTML pipeline (`html-pipeline.md` steps 1 to 4), then turn `timeline.json` into a Rust table `const VO: [(id, start, dur, caption); N]` plus the scene cuts.
 - Compute scene cuts in whole frames (`seconds_to_frames` truncates).
 - Anchor every beat to a line id (`vs("s3_00") + 0.4`), never to absolute seconds. Shifting literals with a regex corrupted coordinates in this run.
-- Find phrase timing inside a line from silence gaps (more than 120 ms below −40 dB).
+- Phrase and word times inside a line come from `timeline.json` `W` (absolute seconds per word).
 - One `Shot { i }` scene type with a `match` on the index is easier to reorder than one struct per scene.
 
 ## Video clips

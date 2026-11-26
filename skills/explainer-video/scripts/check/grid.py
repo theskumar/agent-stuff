@@ -1,4 +1,9 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow"]
+# ///
 # Draw a labelled coordinate grid on an image (for measuring highlight positions)
+# Usage: uv run grid.py frame.png out.png [step=50]
 import sys
 from PIL import Image, ImageDraw
 src, out, step = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 50

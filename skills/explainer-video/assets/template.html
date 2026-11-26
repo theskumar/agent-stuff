@@ -1,6 +1,9 @@
 <!doctype html>
-<!-- Explainer engine. Scenes: <section class="scene" data-scene="<sceneId>">. Any element: data-in="<beatId>[.<sentence>][+/-sec]" data-anim="fadeUp|fadeIn|pop|slideL|slideR|grow" data-out="<cue>".
-     Cues come from timeline.js (written by tts.py). window.seek(t) makes every frame deterministic for render.mjs / shot.mjs.
+<!-- Explainer engine. Scenes: <section class="scene" data-scene="<sceneId>">. Any element: data-in="<cue>" data-anim="fadeUp|fadeIn|pop|slideL|slideR|grow" data-out="<cue>".
+     Cue: <sceneId> | <lineId> | <lineId>.<k> (sentence k) | <lineId>:end | <lineId>@<word>[#n] (nth occurrence) | END, plus an optional +/-sec offset.
+     Examples: data-in="steps2.1"  data-in="steps1@checker-0.1"  data-in="intro1@review#2+0.2". In JS: at('steps2@decide').
+     @word times come from TIMELINE.W (timeline.py with words.json from align.py); without them they are estimated and listed in WARN.
+     Cues come from timeline.js (written by timeline.py). window.seek(t) makes every frame deterministic for render.mjs / shot.mjs.
      Add brand tokens + fonts here. Use font-display:block so the first frame is not a fallback font. -->
 <html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700;800&display=block" rel="stylesheet">
@@ -30,14 +33,14 @@ img.char{display:block;width:300px;height:300px;object-fit:contain}
 
 <section class="scene" data-scene="intro">
   <h1 data-in="intro">How a ticket moves,<br><span class="grad">explained</span></h1>
-  <div class="chip" style="margin-top:40px" data-in="intro2" data-anim="pop">🙋 Look for who decides</div>
+  <div class="chip" style="margin-top:40px" data-in="intro2@person-0.1" data-anim="pop">🙋 Look for who decides</div>
 </section>
 
 <section class="scene" data-scene="steps">
   <h2 data-in="steps">Two checkpoints</h2>
   <div class="row" style="margin-top:60px">
-    <div class="card" style="width:700px" data-in="steps1" data-anim="slideL"><b>Checker</b><div class="soft">Flags 1 gap in the ticket</div></div>
-    <div class="card" style="width:700px" data-in="steps2" data-anim="slideR"><b>Reviewer</b><div class="soft">2 comments on the PR</div></div>
+    <div class="card" style="width:700px" data-in="steps1@checker-0.1" data-anim="slideL"><b>Checker</b><div class="soft">Flags 1 gap in the ticket</div></div>
+    <div class="card" style="width:700px" data-in="steps2@reviewer-0.1" data-anim="slideR"><b>Reviewer</b><div class="soft">2 comments on the PR</div></div>
   </div>
   <div class="who abs" style="left:120px;top:560px" data-in="steps2.1" data-anim="pop">🙋 You decide what to fix</div>
 </section>
@@ -46,10 +49,30 @@ img.char{display:block;width:300px;height:300px;object-fit:contain}
 </div>
 <script src="timeline.js"></script>
 <script>
-const {T,caps,total}=TIMELINE; const WARN=[];
-function tt(spec){spec=String(spec).trim();const m=spec.match(/^(.+?)([+-]\d+(?:\.\d+)?)?$/);let b=T[m[1]];
-  if(b===undefined){b=T[m[1].split('.')[0]];WARN.push('missing '+spec);if(b===undefined)throw new Error('no cue '+spec)}
-  return b+(m[2]?parseFloat(m[2]):0)}
+const {T,caps,total}=TIMELINE,L=TIMELINE.L||{},W=TIMELINE.W; const WARN=[];
+// speech sits EST_HEAD after a line's start and ends EST_TAIL before its end (trim pads, see voicecache.py)
+const EST_HEAD=0.06,EST_TAIL=0.14,nw=s=>s.toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9]+/g,'');
+function wordAt(id,w,n,spec){const toks=w.split(/\s+/).map(nw).filter(Boolean);
+  if(W&&W[id]){const ws=W[id];
+    // exact word first, then a word that starts with it (@client finds "client's")
+    for(const eq of [(a,b)=>a===b,(a,b)=>a.startsWith(b)]){let seen=0;
+      for(let i=0;i+toks.length<=ws.length;i++)if(toks.every((t,j)=>eq(nw(ws[i+j][0]),t))&&++seen===n)return ws[i][1]}
+    WARN.push('noword '+spec)}else WARN.push('est '+spec);
+  // fallback: character share of the line text
+  const txt=L[id]||'',low=txt.toLowerCase(),needle=w.toLowerCase();let i=-1;
+  for(let k=0;k<n;k++){i=low.indexOf(needle,i+1);if(i<0)break}
+  if(i<0){if(!(W&&W[id]))WARN.push('noword '+spec);i=0}
+  const d=T[id+':end']-T[id];return T[id]+EST_HEAD+(d-EST_HEAD-EST_TAIL)*i/Math.max(1,txt.length)}
+// at('<id>' | '<id>.<k>' | '<id>:end' | '<scene>' | '<id>@word[#n]' | 'END', each with optional +/-sec) -> seconds
+function at(spec){if(typeof spec==='number')return spec;spec=String(spec).trim();let s=spec,off=0;
+  const m=s.match(/^(.*?)([+-]\d*\.?\d+)$/);if(m&&m[1]){s=m[1];off=parseFloat(m[2])}
+  const a=s.indexOf('@');
+  if(a>0){const id=s.slice(0,a);let w=s.slice(a+1),n=1;const h=w.match(/^(.*)#(\d+)$/);if(h){w=h[1];n=+h[2]}
+    if(T[id]===undefined)throw new Error('no cue '+spec);return wordAt(id,w,n,spec)+off}
+  let b=T[s];
+  if(b===undefined){b=T[s.split('.')[0]];WARN.push('missing '+spec);if(b===undefined)throw new Error('no cue '+spec)}
+  return b+off}
+const tt=at;
 const KF={fadeUp:[{opacity:0,transform:'translateY(36px)'},{opacity:1,transform:'none'}],fadeIn:[{opacity:0},{opacity:1}],
  pop:[{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1.04)',offset:.7},{opacity:1,transform:'scale(1)'}],
  slideL:[{opacity:0,transform:'translateX(-50px)'},{opacity:1,transform:'none'}],slideR:[{opacity:0,transform:'translateX(50px)'},{opacity:1,transform:'none'}],
@@ -66,5 +89,5 @@ document.querySelectorAll('[data-out]').forEach(el=>A(el,'out',tt(el.dataset.out
 document.querySelectorAll('img.char').forEach((el,i)=>el.animate([{transform:'translateY(0)'},{transform:'translateY(-12px)'},{transform:'translateY(0)'}],{duration:3000+i*170,iterations:Infinity,easing:'ease-in-out',composite:'add'}));
 A(document.getElementById('prog'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],0,total,{easing:'linear'});
 window.seek=t=>{for(const a of document.getAnimations()){a.pause();a.currentTime=t*1000}};
-window.TOTAL=total;window.WARN=WARN;
+window.at=at;window.TOTAL=total;window.WARN=[...new Set(WARN)];
 </script></body></html>

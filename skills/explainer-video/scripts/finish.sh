@@ -6,7 +6,7 @@
 set -euo pipefail
 IN=$1; OUT=$2; P="${OUT%.mp4}-poster.jpg"
 ffmpeg -v error -y -i "$IN" -map 0:v:0 -frames:v 1 -q:v 2 -pix_fmt yuvj420p "$P"
-ffmpeg -v error -y -i "$IN" -i "$P" -map 0:v:0 -map 0:a? -map 1 -c copy -disposition:v:1 attached_pic -movflags +faststart "$OUT"
+ffmpeg -v error -y -i "$IN" -i "$P" -map 0:v:0 -map 0:a? -map 0:s? -map 1 -c copy -disposition:v:1 attached_pic -movflags +faststart "$OUT"
 ffprobe -v error -show_entries stream=index,codec_name,width,height:stream_disposition=attached_pic -of csv=p=0 "$OUT"
 echo "duration $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")s"
 E=$(ffmpeg -v error -i "$OUT" -map 0:v:0 -f null - 2>&1 | wc -l | tr -d ' '); echo "decode errors: $E"

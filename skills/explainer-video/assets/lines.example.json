@@ -1,0 +1,8 @@
+[
+ {"id": "intro1", "text": "Hi team. Here's a one-minute tour of how a ticket moves through review."},
+ {"id": "intro2", "text": "Watch for the moments where a person makes the call."},
+ {"id": "steps1", "text": "First, the checker runs slash review on the ticket and flags gaps."},
+ {"id": "steps2", "text": "Then the reviewer comments on the pull request. You decide what to fix.",
+  "caption": "Then the reviewer comments on the PR. You decide what to fix.",
+  "instructions": "Warm, clear narrator. Natural conversational pace, a little brisk, no pauses inside the sentence."}
+]

@@ -1,4 +1,8 @@
-# Usage: python3 sheet.py [cols=3] [out=shots/sheet.jpg]  -> contact sheet of shots/*.jpg (sorted by time), 12 per sheet max
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow"]
+# ///
+# Usage: uv run sheet.py [cols=3] [out=shots/sheet.jpg]  -> contact sheet of shots/*.jpg (sorted by time), 12 per sheet max
 import glob,sys
 from PIL import Image
 cols=int(sys.argv[1]) if len(sys.argv)>1 else 3; out=sys.argv[2] if len(sys.argv)>2 else 'shots/sheet.jpg'

@@ -16,13 +16,14 @@ Project notes come first. Before you write the script, read the project repo's `
 ## Workflow
 
 1. **Brief.** Pin down the audience, the venue (deck slide, Slack, phone, full screen), the length, and the one thing to remember. Ask what is live today. Show only what exists.
-2. **Script.** Write `narration/lines.json` as `[{id, text, caption}]`: `text` is spoken, `caption` is shown. Get the user's approval before you voice it.
-3. **Voice.** `scripts/gateway_tts.py lines.json narration/wav`. Then run `scripts/hear.py lines.json narration/wav` and read every DIFF. Details: `references/services.md`.
+2. **Script.** Write `narration/lines.json` as `[{id, text, caption}]` (`text` is spoken, `caption` is shown) and `scenes.json` grouping line ids into scenes. Get the user's approval before you voice it.
+3. **Voice.** `scripts/gateway_tts.py narration/lines.json` voices only new or edited lines. Then run `scripts/hear.py narration/lines.json narration/wav` and read every DIFF. Details: `references/services.md`.
 4. **Capture** real product footage at one fixed viewport: `references/capture.md`.
 5. **Music.** `scripts/music_el.py`, generated at least 10 s longer than the cut. Let the user pick a bed by ear.
-6. **Build** in the chosen pipeline. Drive every time from the narration durations, never from hand-typed seconds.
-7. **Verify** with `references/verify.md` before you show anything.
-8. **Finish.** `scripts/finish.sh in.mp4 out.mp4` adds the poster, cover art, faststart and checks. To preview on a phone, see `references/services.md`.
+6. **Build** in the chosen pipeline. Drive every time from `scripts/timeline.py` (line durations and word timings), never from hand-typed seconds.
+7. **Finish.** `scripts/finish.sh in.mp4 out.mp4` adds the poster, cover art, faststart and checks.
+8. **Verify** before you show anything: `scripts/check/qa.py` must exit 0, then the rest of `references/verify.md`.
+9. **Review.** The user comments on frames in the review page, on desktop or phone: `references/review.md`.
 
 ## Content
 
@@ -41,7 +42,7 @@ Project notes come first. Before you write the script, read the project repo's `
 
 - Never overwrite a version. Write `out/<name>-vN.mp4`, and back up the source and narration per version (`_work/src_vN`, `narration/vN/`). The user may rename or move outputs, so check before you write.
 - You cannot watch or hear the output. Check frames and numbers yourself, then ask the user to watch and listen, and name what to listen for.
-- Read an image only after the command that writes it has returned. Never put the `read` in the same parallel batch as its writer. Both runs here lost about 10 minutes to that race.
+- Read an image only after the command that writes it has returned. Never put the `read` in the same parallel batch as its writer.
 - Before you choose a technique for a reused asset, check how its source shows it (the page CSS, the original file format). The meetrosey.ai clips needed a CSS blend, not a matte.
 - When you delegate a build, state outcomes and limits, not the technique: length caps (the music length), banned on-screen words, allowed facts, what must stay unchanged, a time budget with a STOP condition, and a backup step. Check the frames it reports before you pass them on.
 - When the user is out of time, keep the last good version as the fallback. Change one thing per version.
