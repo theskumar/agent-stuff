@@ -103,6 +103,7 @@ Markdown instruction sets (one `SKILL.md` per folder). Source: [`skills/`](skill
 | [`uv`](skills/uv/) | uv project setup, build/publish, PEP-723 |
 | [`diagnosing-bugs`](skills/diagnosing-bugs/) | Structured diagnosis loop for hard bugs and performance regressions |
 | [`writing-for-agents`](skills/writing-for-agents/) | Writing skills, prompts and AGENTS.md for agents: context pointers, information hierarchy, pruning. `SETUP.md` maps where each document lives here (adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents)) |
+| [`gemini-web`](skills/gemini-web/) | `gemini-web` command: drive gemini.google.com in a dedicated signed-in Chrome (CDP :9223): `ask` with model/thinking/tool/file picks, `research` for Deep Research reports, `get` to read a chat |
 | [`web-browser`](skills/web-browser/) | Browser automation via CDP: accessibility-tree actions (`ax.js`), Obscura scraping, and `agent.mjs` to delegate a web task to a cheap inner agent |
 | [`unslop`](skills/unslop/) | Cut AI tells from prose and add human voice; takes precedence over other style guidance |
 | [`technical-writing`](skills/technical-writing/) | Formal doc standard (Diátaxis, Google style, STE, Global English) for docs/RFCs/PRs/commits; composes with `unslop` (source: [cursor/plugins](https://github.com/cursor/plugins/blob/main/pstack/skills/technical-writing/SKILL.md)) |

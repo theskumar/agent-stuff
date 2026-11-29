@@ -74,6 +74,7 @@ done
 SKILL_CMDS=(
   slack=slack/scripts/slack.mjs
   notion=notion/scripts/notion.js
+  gemini-web=gemini-web/scripts/gemini.mjs
 )
 for entry in "${SKILL_CMDS[@]}"; do
   link "$REPO_DIR/skills/${entry#*=}" "$HOME/.local/bin/${entry%%=*}"
