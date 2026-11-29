@@ -19,7 +19,7 @@ When reporting information to me, be extremely concise and sacrifice grammer for
 - Web search: use `web_search`. Put related queries in one call with `queries`.
 - Library or framework source: use `~/.agents/skills/librarian/SKILL.md` to get a cached checkout, then read and grep it. Use `fetch_content` for GitHub pull requests and issues.
 - Amazon: use `amazon`.
-- Deep Research reports, or a prompt to a chosen Gemini model (Hydrogen, Neon, Carbon): use `gemini-web`, the user's Gemini Workspace Pro seat (usage and model routing in `~/.agents/skills/gemini-web/SKILL.md`).
+- Deep Research reports, or a prompt to a chosen Gemini model: use `gemini-web` (usage in `~/.agents/skills/gemini-web/SKILL.md`). It runs on my Workspace Pro seat: Hydrogen = fast, Neon = analysis, Carbon = strongest; about 5 Deep Research runs per 4 hours. Workspace chats aren't used for training, so work material is fine to send.
 - Other retail, social and maps sites (Flipkart, Croma, Myntra, X, LinkedIn, Instagram, Google Maps): use Obscura, `~/.agents/skills/web-browser/scripts/obscura.js` (usage in `~/.agents/skills/web-browser/SKILL.md`).
 - Any other URL: use `fetch_content` first. Re-fetch with Obscura when the result is an error, only nav or boilerplate, or lacks the fact you came for.
 

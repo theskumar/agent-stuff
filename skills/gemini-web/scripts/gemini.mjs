@@ -12,9 +12,17 @@ const PROFILE = process.env.GEMINI_PROFILE_DIR || join(homedir(), ".cache/agent-
 const HOME_URL = "https://gemini.google.com/app";
 const CHROME =
   process.env.BROWSER_BIN ||
-  ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"].find(existsSync);
+  [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].find(existsSync);
 
-const MODELS = { auto: "Auto", hydrogen: "Hydrogen", neon: "Neon", carbon: "Carbon" };
+// --model takes any label from the account's mode menu (they differ by plan; see `models`).
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const THINKING = { low: "Low", medium: "Medium", high: "High" };
 // --tool value -> label in the "Upload & tools" menu or the @ menu
 const TOOLS = {
@@ -61,7 +69,7 @@ function launch() {
 
 async function ensureChrome() {
   if (await endpointUp()) return;
-  if (chromeRunningOnProfile()) die(`A Chrome without the debug port holds ${PROFILE}. Quit that window with Cmd+Q, then rerun.`);
+  if (chromeRunningOnProfile()) die(`A Chrome without the debug port holds ${PROFILE}. Quit that Chrome, then rerun.`);
   launch();
   for (let i = 0; i < 40; i++) {
     if (await endpointUp()) return;
@@ -198,9 +206,12 @@ async function pickModel(c, model, thinking) {
   if (!(await js(c, `__g.click("button", /^Open mode picker/)`))) throw new Error("mode picker not found");
   await waitFor(c, `!!__g.find("[role=menuitemradio]", /./)`, { what: "mode menu" });
   if (model) {
-    const name = MODELS[model];
-    const hit = await js(c, `__g.click("[role=menuitemradio]", new RegExp(${JSON.stringify(name)}, "i"))`);
-    if (!hit) throw new Error(`model "${model}" not in the mode menu`);
+    // Items read like "Deeper analysis\n4 Neon": match the name or the description as whole words.
+    const hit = await js(c, `__g.click("[role=menuitemradio]", new RegExp(${JSON.stringify(`\\b${escapeRe(model)}\\b`)}, "i"))`);
+    if (!hit) {
+      const names = await listModels(c);
+      throw new Error(`model "${model}" not in the mode menu (have: ${names.join(", ")})`);
+    }
     await sleep(400);
   }
   if (thinking) {
@@ -220,6 +231,14 @@ async function pickModel(c, model, thinking) {
   await c.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await c.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(200);
+}
+
+// Labels of the mode menu's model entries; the menu must be open.
+async function listModels(c) {
+  return js(
+    c,
+    `[...document.querySelectorAll("[role=menuitemradio]")].map(e => (e.innerText || "").trim().split(/\\s*\\n\\s*/).join(" · ")).filter(t => t && !/^(Low|Medium|High)\\b/.test(t))`,
+  );
 }
 
 async function currentModel(c) {
@@ -433,7 +452,6 @@ function parse(argv) {
     else if (a === "-") opts._.push(readFileSync(0, "utf8"));
     else opts._.push(a);
   }
-  if (opts.model && !MODELS[opts.model]) die(`--model must be one of: ${Object.keys(MODELS).join(", ")}`);
   if (opts.thinking && !THINKING[opts.thinking]) die(`--thinking must be one of: ${Object.keys(THINKING).join(", ")}`);
   return opts;
 }
@@ -576,6 +594,18 @@ async function cmdLogin(opts) {
   }
 }
 
+async function cmdModels() {
+  const { c, id } = await openGemini();
+  try {
+    if (!(await js(c, `__g.click("button", /^Open mode picker/)`))) throw new Error("mode picker not found");
+    await waitFor(c, `!!__g.find("[role=menuitemradio]", /./)`, { what: "mode menu" });
+    console.log(`current: ${await currentModel(c)}`);
+    for (const m of await listModels(c)) console.log(m);
+  } finally {
+    await closeTab(id);
+  }
+}
+
 async function cmdEval(opts) {
   const { c, id } = await openGemini(chatUrl(opts.chat));
   try {
@@ -593,10 +623,11 @@ const HELP = `gemini.mjs: use gemini.google.com from the terminal (dedicated sig
   ask [opts] "<prompt>"         send a prompt, print the reply as markdown
   research [opts] "<prompt>"    Deep Research: auto-approve the plan, wait, print the report
   get <chat> [--wait]           print the last reply (or the research report) of a chat
+  models                        list the models this account's mode menu offers
   eval [--chat <id>] '<js>'     run JS in a Gemini tab (helpers on window.__g), for fixing selectors
 
 Options:
-  -m, --model auto|hydrogen|neon|carbon    default: whatever the account last used
+  -m, --model <name>            a model label from 'models' (prefix, any case); default: last used
   -t, --thinking low|medium|high
   --tool deep-research|guided-learning|search|image|video|music|canvas
   -f, --file <path>             attach a file (repeatable)
@@ -635,6 +666,9 @@ try {
       break;
     case "get":
       await cmdGet(opts);
+      break;
+    case "models":
+      await cmdModels();
       break;
     case "eval":
       await cmdEval(opts);
