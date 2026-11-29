@@ -1,47 +1,78 @@
 #!/usr/bin/env node
 // kite: read-only Zerodha portfolio via Zerodha's hosted Kite MCP server (mcp.kite.trade).
-//   kite login                      new session; prints the Kite login URL to open in a browser
+//   kite login                      OAuth login: prints a URL, waits for the browser to return to a loopback port
 //   kite status                     user_id, user_name, broker
 //   kite holdings|mf|positions|margins|orders|trades|gtts    JSON, all pages
 //   kite ltp|quote|ohlc <EXCH:SYMBOL...>
 //   kite hist <token|EXCH:SYMBOL> <from> <to> [interval] [--continuous] [--oi]
 //   kite search <query...> [--on id|name|isin|tradingsymbol|underlying] [--limit N]
-//   kite call <allowlisted-tool> [json-args]
+//   kite call <tool|alias> [json-args]   e.g. kite call market '{"mode":"option_chain","underlying":"NIFTY"}'
 //   kite snapshot                   holdings+mf+positions+margins → ~/.local/share/kite/snapshots/<account>/<date>.json
 //   kite tools                      print the read-only allowlist
 // --account NAME (env KITE_ACCOUNT, default saurabh): one session file per account.
-// One login per day: the Kite token dies at 6am IST; the MCP session lasts 12h.
-// Read-only: only ALLOWLIST tool names ever reach the server; order and GTT tools are refused.
+// Auth: OAuth 2.1 against mcp.kite.trade (dynamic client registration, PKCE, loopback
+// redirect); the bearer token is stored per account with the server's expires_in (7 days as of
+// 2026-11). Any 401 or session rejection exits 2: run `kite login` again.
+// Read-only: only ALLOWLIST (tool, mode) pairs ever reach the server; order, GTT and alert writes are refused.
 // Exit codes: 0 ok, 1 error, 2 not logged in / session expired, 3 tool refused.
 import { mkdirSync, readFileSync, writeFileSync, renameSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
+import { createServer } from "node:http";
+import { createHash, randomBytes } from "node:crypto";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 
-const MCP_URL = "https://mcp.kite.trade/mcp";
+const MCP_ORIGIN = "https://mcp.kite.trade";
+const MCP_URL = `${MCP_ORIGIN}/mcp`;
+const LOGIN_TIMEOUT_MS = 10 * 60_000;
 const PROTOCOL_VERSION = "2025-03-26";
 
-// Hard allowlist. place_order, modify_order, cancel_order, place_gtt_order,
-// modify_gtt_order and delete_gtt_order are deliberately absent. Do not extend
-// this list with anything that writes to the account.
-const ALLOWLIST = Object.freeze([
-  "login",
-  "get_profile",
-  "get_margins",
-  "get_holdings",
-  "get_positions",
-  "get_mf_holdings",
-  "get_orders",
-  "get_trades",
-  "get_order_history",
-  "get_order_trades",
-  "get_gtts",
-  "get_ltp",
-  "get_quotes",
-  "get_ohlc",
-  "get_historical_data",
-  "search_instruments",
-]);
-const isAllowed = (name) => typeof name === "string" && ALLOWLIST.includes(name);
+// Hard allowlist of (tool, mode) pairs; the server groups operations into tools
+// selected by `mode`. orders place/modify/cancel/approval_status/permissions,
+// gtt place/modify/delete, alerts, session logout and help are deliberately absent.
+// Do not extend this list with anything that writes to the account.
+const ALLOWLIST = Object.freeze({
+  portfolio: Object.freeze(["profile", "margins", "holdings", "positions"]),
+  mutual_funds: Object.freeze(["holdings"]),
+  orders: Object.freeze(["list", "history", "trades", "all_trades"]),
+  gtt: Object.freeze(["list"]),
+  market: Object.freeze(["quote", "ltp", "ohlc", "historical", "search", "option_chain"]),
+  session: Object.freeze(["status"]),
+});
+// Old single-purpose tool names (pre-2026 server), still accepted by `kite call`.
+const ALIASES = Object.freeze({
+  get_profile: ["portfolio", "profile"],
+  get_margins: ["portfolio", "margins"],
+  get_holdings: ["portfolio", "holdings"],
+  get_positions: ["portfolio", "positions"],
+  get_mf_holdings: ["mutual_funds", "holdings"],
+  get_orders: ["orders", "list"],
+  get_trades: ["orders", "all_trades"],
+  get_order_history: ["orders", "history"],
+  get_order_trades: ["orders", "trades"],
+  get_gtts: ["gtt", "list"],
+  get_ltp: ["market", "ltp"],
+  get_quotes: ["market", "quote"],
+  get_ohlc: ["market", "ohlc"],
+  get_historical_data: ["market", "historical"],
+  search_instruments: ["market", "search"],
+});
+const isAllowed = (tool, mode) =>
+  typeof tool === "string" && Object.hasOwn(ALLOWLIST, tool) && typeof mode === "string" && ALLOWLIST[tool].includes(mode);
+// Resolve an alias or tool name + args to the wire call; throws Refused if not read-only.
+function resolveTool(name, args = {}) {
+  let tool = name;
+  let a = { ...args };
+  if (typeof name === "string" && Object.hasOwn(ALIASES, name)) {
+    [tool, a.mode] = ALIASES[name];
+  }
+  if (!isAllowed(tool, a.mode)) throw new Refused(`refused: ${name}${a.mode ? ` mode=${a.mode}` : ""} is not in the read-only allowlist (see: kite tools)`);
+  if (tool === "mutual_funds") {
+    delete a.from; // unpaginated
+    delete a.limit;
+  }
+  return { tool, args: a };
+}
 // JSON-RPC methods this client may send. No tools/list, no resources, no prompts.
 const METHODS = Object.freeze(["initialize", "notifications/initialized", "tools/call"]);
 
@@ -59,7 +90,7 @@ const PAGE_SIZE = 500;
 
 const USAGE = `usage: kite [--account NAME] <command> [args]
 
-  login                       new session; prints the Kite login URL to open in a browser
+  login                       prints a Kite login URL; open it on this machine within 5 minutes
   status                      user_id, user_name, broker
   holdings | mf | positions | margins | orders | trades | gtts
                               JSON from the matching get_* tool (all pages)
@@ -67,8 +98,11 @@ const USAGE = `usage: kite [--account NAME] <command> [args]
   hist <token|EXCH:SYMBOL> <from> <to> [interval] [--continuous] [--oi]
                               dates YYYY-MM-DD or "YYYY-MM-DD HH:MM:SS"; interval default day
                               (${INTERVALS.join(", ")})
-  search <query...> [--on id|name|isin|tradingsymbol|underlying] [--limit N]   (default limit 50)
-  call <tool> [json-args]     any allowlisted tool (see: kite tools)
+  search <query...> [--on id|name|isin|tradingsymbol|underlying] [--limit N]   (default limit 50, max 500)
+                              without --on the query matches symbols; use --on name for company names
+  call <tool|alias> [json-args]
+                              any allowlisted tool+mode, e.g. call market '{"mode":"option_chain","underlying":"NIFTY"}'
+                              or an old name, e.g. call get_order_history '{"order_id":"..."}' (see: kite tools)
   snapshot                    holdings+mf+positions+margins → ~/.local/share/kite/snapshots/<account>/<date>.json
   tools                       print the read-only tool allowlist
 
@@ -77,6 +111,7 @@ Exit codes: 0 ok, 1 error, 2 not logged in / session expired, 3 tool refused (no
 
 class NotLoggedIn extends Error {}
 class Refused extends Error {}
+class SessionGone extends Error {} // MCP session id unknown/expired; token may still be fine
 
 // Never let a raw MCP session id reach the terminal.
 const redact = (s) => String(s).replace(/kitemcp-[0-9a-f-]{8,}/gi, "kitemcp-<redacted>");
@@ -116,15 +151,32 @@ function writePrivate(path, text) {
   renameSync(tmp, path);
 }
 
-function loadSession() {
+function loadState() {
   let s;
   try {
     s = JSON.parse(readFileSync(SESSION_FILE, "utf8"));
   } catch {
     throw new NotLoggedIn();
   }
-  if (!s?.session_id) throw new NotLoggedIn();
-  return s.session_id;
+  if (!s?.access_token) throw new NotLoggedIn();
+  if (s.expires_at && Date.parse(s.expires_at) <= Date.now()) throw new NotLoggedIn();
+  return s;
+}
+
+function saveSid(sid) {
+  const s = loadState();
+  writePrivate(SESSION_FILE, JSON.stringify({ ...s, mcp_session_id: sid }, null, 2) + "\n");
+}
+
+// Connection = bearer token + MCP session id. The session id is cached in the
+// session file to save two requests per run (Cloudflare rate-limits mcp.kite.trade);
+// callRaw re-initialises once when the server has dropped it.
+async function connect() {
+  const s = loadState();
+  if (s.mcp_session_id) return { token: s.access_token, sid: s.mcp_session_id };
+  const conn = await newSession(s.access_token);
+  saveSid(conn.sid);
+  return conn;
 }
 
 // ---- MCP transport (Streamable HTTP, JSON-RPC 2.0) ----
@@ -168,10 +220,11 @@ async function readSse(res, id) {
   return found;
 }
 
-async function rpc(method, params, sid) {
+async function rpc(method, params, conn) {
   // Defence in depth: the allowlist is enforced again at the wire.
   if (!METHODS.includes(method)) throw new Refused(`refused: method ${method} is not used by this read-only client`);
-  if (method === "tools/call" && !isAllowed(params?.name)) throw new Refused(`refused: ${params?.name} is not in the read-only allowlist`);
+  if (method === "tools/call" && !isAllowed(params?.name, params?.arguments?.mode))
+    throw new Refused(`refused: ${params?.name} mode=${params?.arguments?.mode} is not in the read-only allowlist`);
 
   const notification = method.startsWith("notifications/");
   const body = { jsonrpc: "2.0", method, ...(params ? { params } : {}) };
@@ -179,7 +232,8 @@ async function rpc(method, params, sid) {
   if (!notification) body.id = id;
 
   const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
-  if (sid) headers["mcp-session-id"] = sid;
+  if (conn?.token) headers.authorization = `Bearer ${conn.token}`;
+  if (conn?.sid) headers["mcp-session-id"] = conn.sid;
   let res;
   try {
     res = await fetch(MCP_URL, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
@@ -189,7 +243,10 @@ async function rpc(method, params, sid) {
   if (!res.ok) {
     const text = (await res.text().catch(() => "")).trim();
     // Unknown, expired or terminated MCP session: 400/404 "Invalid session ID".
-    if ((res.status === 400 || res.status === 404) && /session/i.test(text)) throw new NotLoggedIn();
+    if ((res.status === 400 || res.status === 404) && /session/i.test(text)) throw new SessionGone();
+    // Missing, expired or revoked bearer token.
+    if (res.status === 401) throw new NotLoggedIn();
+    if (res.status === 429) throw new Error("rate limited by mcp.kite.trade (HTTP 429); wait a minute and retry");
     throw new Error(`HTTP ${res.status} from Kite MCP: ${text.slice(0, 300)}`);
   }
   if (notification) {
@@ -207,16 +264,161 @@ async function rpc(method, params, sid) {
   return { res, result: msg.result };
 }
 
-async function newSession() {
-  const { res } = await rpc("initialize", {
-    protocolVersion: PROTOCOL_VERSION,
-    capabilities: {},
-    clientInfo: { name: "kite-cli", version: "1.0.0" },
-  });
+async function newSession(token) {
+  const { res } = await rpc(
+    "initialize",
+    {
+      protocolVersion: PROTOCOL_VERSION,
+      capabilities: {},
+      clientInfo: { name: "kite-cli", version: "1.1.0" },
+    },
+    { token },
+  );
   const sid = res.headers.get("mcp-session-id");
   if (!sid) throw new Error("Kite MCP did not return an mcp-session-id header");
-  await rpc("notifications/initialized", undefined, sid);
-  return sid;
+  const conn = { token, sid };
+  await rpc("notifications/initialized", undefined, conn);
+  return conn;
+}
+
+// ---- OAuth 2.1 login (RFC 7591 registration, PKCE S256, loopback redirect) ----
+const b64url = (buf) => buf.toString("base64url");
+
+async function postJson(path, body, form = false) {
+  const res = await fetch(`${MCP_ORIGIN}${path}`, {
+    method: "POST",
+    headers: { "content-type": form ? "application/x-www-form-urlencoded" : "application/json", accept: "application/json" },
+    body: form ? new URLSearchParams(body).toString() : JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {}
+  if (!res.ok || !json) throw new Error(`${path}: HTTP ${res.status}: ${text.slice(0, 300)}`);
+  return json;
+}
+
+// Loopback listener on a random port. Resolves with the auth code once the
+// browser returns with the matching state.
+function listenForCode(state) {
+  let server;
+  let timer;
+  const page = (res, status, msg) => {
+    res.writeHead(status, { "content-type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html><meta charset="utf-8"><title>kite-cli</title><p style="font:16px system-ui;margin:3em">${msg}</p>`);
+  };
+  const ready = new Promise((resolveReady, rejectReady) => {
+    const code = new Promise((resolve, reject) => {
+      server = createServer((req, res) => {
+        const u = new URL(req.url, "http://127.0.0.1");
+        if (u.pathname !== "/callback") return page(res, 404, "Not found.");
+        if (u.searchParams.get("state") !== state) return page(res, 400, "State mismatch; ignored.");
+        const err = u.searchParams.get("error");
+        if (err) {
+          page(res, 400, `Login failed: ${err}. You can close this tab.`);
+          return reject(new Error(`authorization failed: ${err} ${u.searchParams.get("error_description") || ""}`.trim()));
+        }
+        const c = u.searchParams.get("code");
+        if (!c) return page(res, 400, "No code in callback.");
+        page(res, 200, `Logged in to Kite as <b>${account}</b>. You can close this tab.`);
+        resolve(c);
+      });
+      server.on("error", rejectReady);
+      server.listen(0, "127.0.0.1", () => resolveReady({ port: server.address().port, code, close }));
+      timer = setTimeout(() => reject(new Error("login timed out after 10 minutes")), LOGIN_TIMEOUT_MS);
+    });
+    code.finally(close).catch(() => {});
+  });
+  function close() {
+    clearTimeout(timer);
+    server.close();
+    server.closeAllConnections?.();
+  }
+  return ready;
+}
+
+async function oauthLogin() {
+  const state = b64url(randomBytes(16));
+  const verifier = b64url(randomBytes(32));
+  const challenge = b64url(createHash("sha256").update(verifier).digest());
+  const { port, code, close } = await listenForCode(state);
+  const redirect_uri = `http://127.0.0.1:${port}/callback`;
+
+  const client = await postJson("/register", {
+    client_name: "kite-cli",
+    redirect_uris: [redirect_uri],
+    grant_types: ["authorization_code"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  });
+  if (!client.client_id) throw new Error("/register returned no client_id");
+
+  const url = new URL(`${MCP_ORIGIN}/authorize`);
+  url.search = new URLSearchParams({
+    response_type: "code",
+    client_id: client.client_id,
+    redirect_uri,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state,
+    scope: "default",
+    resource: MCP_URL,
+  }).toString();
+  console.log(url.toString());
+  console.error(`Open this link in a browser within 10 minutes and log in to Zerodha as ${account}. Waiting...`);
+  // Fallback when the redirect can't reach this machine's loopback port
+  // (other device, listener gone): paste the redirected URL from the address bar.
+  let rl;
+  const pasted = new Promise((resolve) => {
+    if (!process.stdin.isTTY) return;
+    console.error("If the browser shows a connection error after login, paste its address-bar URL here:");
+    rl = createInterface({ input: process.stdin });
+    rl.on("line", (line) => {
+      let u;
+      try {
+        u = new URL(line.trim());
+      } catch {
+        return console.error("not a URL; paste the full http://127.0.0.1:.../callback?code=... address");
+      }
+      if (u.searchParams.get("state") !== state) return console.error("state mismatch; paste the URL from this login");
+      const c = u.searchParams.get("code");
+      if (!c) return console.error(`no code in URL${u.searchParams.get("error") ? `: ${u.searchParams.get("error")}` : ""}`);
+      resolve(c);
+    });
+  });
+  let authCode;
+  try {
+    authCode = await Promise.race([code, pasted]);
+  } finally {
+    rl?.close();
+    close();
+  }
+
+  const tok = await postJson(
+    "/token",
+    { grant_type: "authorization_code", code: authCode, redirect_uri, client_id: client.client_id, code_verifier: verifier, resource: MCP_URL },
+    true,
+  );
+  if (!tok.access_token) throw new Error("/token returned no access_token");
+  const now = Date.now();
+  mkdirPrivate(CONFIG_DIR);
+  writePrivate(
+    SESSION_FILE,
+    JSON.stringify(
+      {
+        account,
+        access_token: tok.access_token,
+        token_type: tok.token_type,
+        ...(tok.expires_in ? { expires_at: new Date(now + tok.expires_in * 1000).toISOString() } : {}),
+        created_at: new Date(now).toISOString(),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  return tok.access_token;
 }
 
 const resultText = (result) =>
@@ -235,8 +437,16 @@ function parseMaybeJson(text) {
 
 // Raw tool call. Returns parsed JSON (or text); throws on tool errors.
 async function callRaw(sid, name, args = {}) {
-  if (!isAllowed(name)) throw new Refused(`refused: ${name} is not in the read-only allowlist`);
-  const { result } = await rpc("tools/call", { name, arguments: args }, sid);
+  const w = resolveTool(name, args);
+  let result;
+  try {
+    ({ result } = await rpc("tools/call", { name: w.tool, arguments: w.args }, sid));
+  } catch (e) {
+    if (!(e instanceof SessionGone)) throw e;
+    sid.sid = (await newSession(sid.token)).sid; // conn is shared: later calls reuse the new id
+    saveSid(sid.sid);
+    ({ result } = await rpc("tools/call", { name: w.tool, arguments: w.args }, sid));
+  }
   const text = resultText(result);
   if (result?.isError) {
     const err = new Error(text || `${name} failed`);
@@ -347,15 +557,15 @@ async function main() {
   if (!cmd) die(USAGE);
 
   if (cmd === "tools") {
-    console.log(ALLOWLIST.join("\n"));
+    for (const [tool, modes] of Object.entries(ALLOWLIST)) console.log(`${tool}: ${modes.join(", ")}`);
+    console.log(`\naliases: ${Object.entries(ALIASES).map(([k, [t, m]]) => `${k}=${t}/${m}`).join(", ")}`);
     return;
   }
 
   // Enforce the allowlist before touching the session file or the network.
   if (cmd === "call") {
     const [name, json] = rest;
-    if (!name) die("usage: kite call <allowlisted-tool> [json-args]");
-    if (!isAllowed(name)) throw new Refused(`refused: ${name} is not in the read-only allowlist (see: kite tools)`);
+    if (!name) die("usage: kite call <tool|alias> [json-args]");
     let a = {};
     if (json !== undefined) {
       try {
@@ -365,43 +575,44 @@ async function main() {
       }
       if (!a || typeof a !== "object" || Array.isArray(a)) die("json-args must be a JSON object");
     }
-    print(await call(loadSession(), name, a));
+    resolveTool(name, a);
+    print(await call(await connect(), name, a));
     return;
   }
 
   if (cmd === "login") {
-    const sid = await newSession();
-    const text = resultText((await rpc("tools/call", { name: "login", arguments: {} }, sid)).result);
-    const urls = [...text.matchAll(/https?:\/\/[^\s)\]>"']+/g)].map((m) => m[0]);
-    const url = urls.find((u) => /^https:\/\/(mcp\.kite\.trade|kite\.zerodha\.com|kite\.trade)\//.test(u));
-    if (!url) die(`login: no Kite login URL in the server's reply:\n${text.slice(0, 500)}`);
-    mkdirPrivate(CONFIG_DIR);
-    writePrivate(SESSION_FILE, JSON.stringify({ account, session_id: sid, created_at: new Date().toISOString() }, null, 2) + "\n");
-    console.log(url);
-    // The URL embeds the MCP session id (signed, not encrypted): it is a credential until 6am IST.
-    console.error(`Open this link in a browser within 5 minutes and log in to Zerodha as ${account}; don't share it, it carries the session.`);
+    const token = await oauthLogin();
+    const conn = await newSession(token);
+    saveSid(conn.sid);
+    const p = await call(conn, "get_profile");
+    console.error(`logged in: ${p?.user_name} (${p?.user_id}) → ${SESSION_FILE}`);
     return;
   }
 
   if (cmd === "status") {
-    const p = await call(loadSession(), "get_profile");
+    const p = await call(await connect(), "get_profile");
     print({ user_id: p?.user_id, user_name: p?.user_name, broker: p?.broker });
     return;
   }
 
   if (cmd === "margins") {
-    print(await call(loadSession(), "get_margins"));
+    print(await call(await connect(), "get_margins"));
     return;
   }
 
   if (LIST_CMDS[cmd]) {
-    print(await callAll(loadSession(), LIST_CMDS[cmd]));
+    print(await callAll(await connect(), LIST_CMDS[cmd]));
     return;
   }
 
   if (PRICE_CMDS[cmd]) {
     const instruments = instrumentsArg(rest);
-    print(await call(loadSession(), PRICE_CMDS[cmd], { instruments }));
+    const r = await call(await connect(), PRICE_CMDS[cmd], { instruments });
+    // Server wraps results as { data, meta: { missing_instruments } }; print the map.
+    if (r && typeof r === "object" && r.data && r.meta) {
+      print(r.data);
+      if (r.meta.missing_instruments?.length) console.error(`missing: ${r.meta.missing_instruments.join(", ")}`);
+    } else print(r);
     return;
   }
 
@@ -415,9 +626,10 @@ async function main() {
     const a = { from_date: dateArg(from, false), to_date: dateArg(to, true), interval };
     if (flags.includes("--continuous")) a.continuous = true;
     if (flags.includes("--oi")) a.oi = true;
-    const sid = loadSession();
+    const sid = await connect();
     a.instrument_token = await resolveToken(sid, inst);
-    print(await call(sid, "get_historical_data", a));
+    const r = await call(sid, "get_historical_data", a);
+    print(r && Array.isArray(r.data) ? r.data : r); // server wraps candles as { data, meta: { timezone } }
     return;
   }
 
@@ -432,10 +644,10 @@ async function main() {
     }
     if (!words.length) die("usage: kite search <query...> [--on id|name|isin|tradingsymbol|underlying] [--limit N]");
     if (on && !["id", "name", "isin", "tradingsymbol", "underlying"].includes(on)) die("--on must be id, name, isin, tradingsymbol or underlying");
-    if (!Number.isInteger(limit) || limit < 1) die("--limit must be a positive integer");
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) die("--limit must be an integer 1-500");
     const a = { query: words.join(" "), limit };
     if (on) a.filter_on = on;
-    const r = await call(loadSession(), "search_instruments", a);
+    const r = await call(await connect(), "search_instruments", a);
     if (r?.pagination && Array.isArray(r.data)) {
       print(r.data);
       if (r.pagination.has_more) console.error(`showing ${r.data.length} of ${r.pagination.total}; raise --limit for more`);
@@ -444,7 +656,7 @@ async function main() {
   }
 
   if (cmd === "snapshot") {
-    const sid = loadSession();
+    const sid = await connect();
     const profile = await call(sid, "get_profile"); // also proves the login is live
     const [holdings, mf, positions, margins] = await Promise.all([
       callAll(sid, "get_holdings"),
@@ -485,7 +697,7 @@ async function main() {
 }
 
 main().catch((e) => {
-  if (e instanceof NotLoggedIn) die(LOGIN_HINT, 2);
+  if (e instanceof NotLoggedIn || e instanceof SessionGone) die(LOGIN_HINT, 2);
   if (e instanceof Refused) die(e.message, 3);
   die(`kite: ${e.message}`);
 });
