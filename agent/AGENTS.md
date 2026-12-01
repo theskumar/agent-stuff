@@ -42,3 +42,8 @@ Read `~/.agents/skills/slack/SKILL.md` before any Slack work. When I ask for a S
 - Run tasks in parallel only when they cannot touch the same files or ports.
 - For work in another repository, write a handoff note and start a separate session there.
 - Do a lookup that one read or grep answers yourself.
+
+<!-- clove:begin (written by `clove agents install`; `clove agents remove` takes it out) -->
+## clove
+In repos clove manages (`clove repos` lists them), make worktrees with `clove new <branch> --json` (ready in ~1s with dependencies installed; prints the path), never `git worktree add`. Run `clove guide` before using clove: it covers running commands in a clone, removing only your own clones, and finding clones the service pruned after their PR merged (`clove log`). Working on a clone's PR, `clove prs --json` says if checks fail, review asks for changes or it conflicts.
+<!-- clove:end -->
