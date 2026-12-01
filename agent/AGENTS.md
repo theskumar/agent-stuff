@@ -13,6 +13,7 @@ When reporting information to me, be extremely concise and sacrifice grammer for
   - `notion`: Notion pages and databases.
   - `amazon search <query> [--min N --max N]` and `amazon product <asin-or-url>`: Amazon.in listings as JSON.
   - `ci-wait [pr]`: wait for PR checks, then print failing job logs. Use it instead of `sleep` polling.
+  - `pi-schedule`: scheduled jobs and their background runner (`pi-schedule status` for health).
 
 ## External research
 
@@ -22,6 +23,10 @@ When reporting information to me, be extremely concise and sacrifice grammer for
 - Deep Research reports, or a prompt to a chosen Gemini model: use `gemini-web` (usage in `~/.agents/skills/gemini-web/SKILL.md`). It runs on my Workspace Pro seat: Hydrogen = fast, Neon = analysis, Carbon = strongest; about 5 Deep Research runs per 4 hours. Workspace chats aren't used for training, so work material is fine to send.
 - Other retail, social and maps sites (Flipkart, Croma, Myntra, X, LinkedIn, Instagram, Google Maps): use Obscura, `~/.agents/skills/web-browser/scripts/obscura.js` (usage in `~/.agents/skills/web-browser/SKILL.md`).
 - Any other URL: use `fetch_content` first. Re-fetch with Obscura when the result is an error, only nav or boilerplate, or lacks the fact you came for.
+
+## Scheduling
+
+Reminders, prompts for later, recurring checks and "tell me when X changes": use the `schedule` tool. The codemode tool list cuts its description, so run `describeTool("schedule")` before the first call.
 
 ## Slack
 

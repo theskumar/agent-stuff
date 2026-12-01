@@ -30,6 +30,7 @@ pi TypeScript extensions. Source: [`extensions/`](extensions/).
 | [`files.ts`](extensions/files.ts) | File tool tweaks |
 | [`answer.ts`](extensions/answer.ts) | `/answer` and `ctrl+.` extract questions from assistant messages into interactive Q&A TUI |
 | [`btw.ts`](extensions/btw.ts) | `/btw` side-chat popover that reuses the main conversation context; optional summary injection back into main chat on close (source: [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff)) |
+| [`schedule/`](extensions/schedule/) | Durable scheduled prompts and reminders, after Claude Code's `/loop`/CronCreate and Desktop scheduled tasks. The `schedule` tool (and `/schedule <what and when>`) takes `in`/`at`/`every`/cron; a launchd runner (`pi-schedule install`, every 30s) fires jobs through pi-web as named sessions with its push notification, even with no terminal open. Kinds: `remind` (notification only: pi-web push, macOS, Moshi) or `prompt` into this conversation or a fresh session per fire (own cwd/model/thinking). A shell `check` gates each slot (success / failure / output changed) so polls cost no model calls until they trigger. Missed slots collapse to one late run; a terminal session delivers its own conversation's jobs between turns; headless `pi -p` fallback when pi-web is down. Store `~/.pi/agent/schedule`, config `config.json` there; tests: `node --test extensions/schedule/*.test.ts` |
 | [`trust-github-repos.ts`](extensions/trust-github-repos.ts) | Auto-trust checkouts whose git origin is under `fueled`, `theskumar`, or `earendil-works` so `project_trust` never prompts for them (source: [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff), owner allowlist customized) |
 | [`todos.ts`](extensions/todos.ts) | `/todos` visual todo manager backed by markdown files in `.pi/todos/` |
 | [`no-sleep.ts`](extensions/no-sleep.ts) | Prevent macOS sleep via `caffeinate` while agent runs; `/no-sleep` toggle (source: [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff)) |
@@ -119,6 +120,7 @@ Short commands linked into `~/.local/bin` by `install.sh`: every executable in [
 |---|---|
 | [`amazon`](bin/amazon) | `amazon search <query> [--min --max --limit]` and `amazon product <asin-or-url>`: Amazon.in listings, specs and top reviews as JSON via Obscura (`AMAZON_DOMAIN` to switch market) |
 | [`ci-wait`](bin/ci-wait) | Wait for a PR's checks, then print the failing job logs; exit 1 on failure |
+| [`pi-schedule`](bin/pi-schedule) | Manage `schedule` jobs and their LaunchAgent: `list`, `show`, `runs`, `add`, `update`, `run`/`pause`/`resume`/`cancel`, `install`/`uninstall`, `status`, `notify-test` |
 | [`kite`](bin/kite) | Read-only Zerodha portfolio via the hosted Kite MCP server: `kite login`, `status`, `holdings`/`mf`/`positions`/`margins`, `ltp`/`quote`/`hist`/`search`, `snapshot`; order and GTT tools are refused (`--account NAME`, one login per day) |
 | `slack` | [`skills/slack/scripts/slack.mjs`](skills/slack/scripts/slack.mjs) |
 | `notion` | [`skills/notion/scripts/notion.js`](skills/notion/scripts/notion.js) |

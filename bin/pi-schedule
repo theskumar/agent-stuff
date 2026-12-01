@@ -1,0 +1,4 @@
+#!/bin/sh
+# pi-schedule: manage scheduled pi prompts and reminders (source: extensions/schedule/cli.ts).
+dir="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec node "$dir/../extensions/schedule/cli.ts" "$@"
