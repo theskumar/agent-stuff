@@ -19,7 +19,6 @@ When you vendor or adapt something, add a row here and keep the `(source: ...)` 
 | Item | Upstream | Notes |
 |---|---|---|
 | [btw.ts](extensions/btw.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
-| [loop.ts](extensions/loop.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
 | [no-sleep.ts](extensions/no-sleep.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
 | [view-image.ts](extensions/view-image.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
 | [trust-github-repos.ts](extensions/trust-github-repos.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | Owner allowlist customized. |

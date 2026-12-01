@@ -14,7 +14,6 @@
  *   - Review a teammate's PR locally without leaving the terminal.
  *   - Review a specific commit / range when bisecting a regression.
  *   - Snapshot review of a folder (no diff) to audit existing code quality.
- *   - Feeding the review verdict into `/loop` to drive automated fix cycles.
  *
  * Common usage patterns:
  *

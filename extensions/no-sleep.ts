@@ -17,8 +17,7 @@
  * Use cases:
  *   - Long autonomous runs (refactors, test loops, big migrations) that
  *     outlast your screen's sleep timer.
- *   - Overnight `/loop` or `/goal`-driven runs where a sleeping mac would
- *     pause the agent.
+ *   - Overnight unattended runs where a sleeping mac would pause the agent.
  *   - Plugged-in laptops where you want pi to keep working but normal sleep
  *     for everything else.
  *

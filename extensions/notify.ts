@@ -24,7 +24,7 @@
  * Use cases:
  *   - Long-running turns where you want to switch to another window and only
  *     come back when pi is ready for input.
- *   - Background `/loop` or `/goal` runs to get pinged when the agent stops
+ *   - Unattended long runs to get pinged when the agent stops
  *     making progress (e.g. blocks on a question).
  *   - Pair-programming flow where you only check pi when it has output.
  *
