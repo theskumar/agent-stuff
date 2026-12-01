@@ -70,7 +70,7 @@ Source: [`intercepted-commands/`](intercepted-commands/).
 |---|---|
 | [`pip`](intercepted-commands/pip), [`pip3`](intercepted-commands/pip3) | `uv add` / `uv run --with` |
 | [`poetry`](intercepted-commands/poetry) | `uv init` / `uv add` / `uv sync` / `uv run` |
-| [`python`](intercepted-commands/python), [`python3`](intercepted-commands/python3) | `uv run --python` |
+| [`python`](intercepted-commands/python), [`python3`](intercepted-commands/python3) | `uv run --python`; isolated-mode probes (`python -I ...`, e.g. uv/virtualenv interpreter queries) exec the next real interpreter on PATH directly |
 
 ## Output styles
 

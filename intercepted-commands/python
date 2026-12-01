@@ -66,12 +66,14 @@ resolve_uv_python() {
     local shim_dir candidate candidate_dir
     shim_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-    candidate="$(uv python find --managed-python 2>/dev/null || true)"
-    if [ -n "$candidate" ] && [ -x "$candidate" ]; then
-        candidate_dir="$(cd "$(dirname "$candidate")" && pwd)"
-        if [ "$candidate_dir" != "$shim_dir" ]; then
-            echo "$candidate"
-            return 0
+    if [ "${1:-}" != "--path-only" ]; then
+        candidate="$(uv python find --managed-python 2>/dev/null || true)"
+        if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+            candidate_dir="$(cd "$(dirname "$candidate")" && pwd)"
+            if [ "$candidate_dir" != "$shim_dir" ]; then
+                echo "$candidate"
+                return 0
+            fi
         fi
     fi
 
@@ -93,6 +95,51 @@ resolve_uv_python() {
 
     return 1
 }
+
+# Is -I (isolated mode) among the interpreter options, i.e. before the
+# -c/-m/script that ends them? Handles clusters such as -IBc.
+has_isolated_flag() {
+    local arg rest ch
+    while [ $# -gt 0 ]; do
+        arg="$1"
+        shift
+        case "$arg" in
+            --) return 1 ;;
+            --*) continue ;;
+            -?*) ;;
+            *) return 1 ;;
+        esac
+        rest="${arg#-}"
+        while [ -n "$rest" ]; do
+            ch="${rest:0:1}"
+            rest="${rest:1}"
+            case "$ch" in
+                I) return 0 ;;
+                c|m) return 1 ;;
+                W|X)
+                    # Takes a value: the rest of the cluster, else the next arg.
+                    [ -z "$rest" ] && shift
+                    break
+                    ;;
+            esac
+        done
+    done
+    return 1
+}
+
+# Interpreter probes (uv, virtualenv, pre-commit, mise) run `python -I ...`.
+# Isolated mode means the caller wants the bare interpreter, never the
+# project's environment. Sending them through `uv run` would also wait on
+# the project lock an outer `uv sync` holds, so exec the next real
+# interpreter on PATH directly.
+if has_isolated_flag "$@"; then
+    REAL_PYTHON="$(resolve_uv_python --path-only)"
+    if [ -z "$REAL_PYTHON" ]; then
+        echo "Error: Unable to locate a Python interpreter outside intercepted-commands." >&2
+        exit 1
+    fi
+    exec "$REAL_PYTHON" "$@"
+fi
 
 UV_PYTHON="$(resolve_uv_python)"
 if [ -z "$UV_PYTHON" ]; then
