@@ -5,30 +5,36 @@
  *   Two small things around pi's built-in session name (`/name`):
  *     1. `Ctrl+Shift+N` opens a prefilled, single-line rename dialog, so the
  *        name can be set or amended mid-session without retyping it.
- *     2. Mirrors the session name into the tmux window name or herdr tab
- *        label, so the status bar says what the pane is actually working on.
+ *     2. Mirrors the session name into the tmux window name, herdr tab
+ *        label, or Rex tab name, so the tab says what the pane is actually
+ *        working on.
  *
  *   The mirror listens on `session_info_changed`, so renames from any source
  *   sync: `/name`, this extension's shortcut, and the session selector's
- *   `Ctrl+R`. The backend is detected automatically: herdr when pi runs
- *   inside a herdr session, otherwise tmux.
+ *   `Ctrl+R`. The backend is detected automatically, innermost first:
+ *   herdr, then tmux, then Rex (a GUI terminal, so always the outermost).
+ *
+ *   Rex already shows pi's terminal title (`π - name - cwd`) in a tab nobody
+ *   named, but a tab name hides it. Renaming the tab shows just the session
+ *   name either way.
  *
  * Behavior:
  *   - No name → the window/tab is left alone. A fresh unnamed session never
  *     claims a window/tab you named by hand before launching pi.
- *   - Name set → `tmux rename-window` / `herdr tab rename` (tmux also
- *     disables that window's `automatic-rename`, so the label sticks).
+ *   - Name set → `tmux rename-window` / `herdr tab rename` /
+ *     `rex window rename` (tmux also disables that window's
+ *     `automatic-rename`, so the label sticks).
  *   - Name cleared (submit an empty dialog) → tmux: `automatic-rename` back
- *     on; herdr: prior label restored.
+ *     on; herdr and Rex: prior label restored (Rex: unnamed again if it was).
  *   - Quit → the pre-pi window/tab name and (tmux) `automatic-rename` state
  *     are restored. Session replacement (`new`/`resume`/`fork`/`reload`)
  *     skips the restore, since a `session_start` resync follows immediately.
- *   - Outside tmux and herdr, the whole thing is inert.
+ *   - Outside tmux, herdr, and Rex, the whole thing is inert.
  *
  * Common usage patterns:
  *   - `Ctrl+Shift+N` — set, amend, or clear the session name.
  *   - `Ctrl+Shift+N`, Enter — re-sync without touching the session.
- *   - `/name` — unchanged built-in; also syncs to tmux/herdr.
+ *   - `/name` — unchanged built-in; also syncs to tmux/herdr/Rex.
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
@@ -191,13 +197,119 @@ const herdrBackend: NameSyncBackend = {
 };
 
 // =============================================================================
+// Rex backend
+// =============================================================================
+
+// A Rex "window" is a tab. Rex labels an unnamed tab `Window <last 8 chars of
+// its id>`; renaming it to "" returns it to that unnamed state, where the tab
+// shows the program's own terminal title again.
+type RexTab = { session: string; windowId: string; label: string };
+
+let rexPriorTab: RexTab | null = null;
+
+function rexPane(): { session: string; block: string } | undefined {
+  const session = process.env.REX_SESSION;
+  const block = process.env.REX_BLOCK;
+  if (!session || !block) return undefined;
+  return { session, block };
+}
+
+/** Rex puts its CLI on PATH in its panes; `REX_BIN_DIR` names the same directory. */
+function rexBin(): string {
+  const dir = process.env.REX_BIN_DIR;
+  return dir ? `${dir}/rex` : "rex";
+}
+
+async function rexJson<T>(pi: ExtensionAPI, args: string[]): Promise<T | undefined> {
+  const result = await pi.exec(rexBin(), [...args, "--json"], { timeout: 10_000 });
+  if (result.code !== 0) return undefined;
+  try {
+    return JSON.parse(result.stdout) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The tab holding pi's pane. Looked up every time, since a pane can move to another tab. */
+async function currentRexTab(
+  pi: ExtensionAPI,
+  pane: { session: string; block: string },
+): Promise<RexTab | undefined> {
+  const block = await rexJson<{ block?: { window_id?: string } }>(pi, [
+    "block",
+    "inspect",
+    "-s",
+    pane.session,
+    pane.block,
+  ]);
+  const windowId = block?.block?.window_id;
+  if (!windowId) return undefined;
+  const tab = await rexJson<{ label?: string }>(pi, [
+    "window",
+    "inspect",
+    "-s",
+    pane.session,
+    windowId,
+  ]);
+  if (tab?.label === undefined) return undefined;
+  return { session: pane.session, windowId, label: tab.label };
+}
+
+/** The label that puts a tab back the way pi found it: unnamed again, or its old name. */
+function priorRexLabel(tab: RexTab): string {
+  return tab.label === `Window ${tab.windowId.slice(-8)}` ? "" : tab.label;
+}
+
+function renameRexTab(pi: ExtensionAPI, tab: RexTab, label: string) {
+  return pi.exec(rexBin(), ["window", "rename", "-s", tab.session, "--", tab.windowId, label], {
+    timeout: 10_000,
+  });
+}
+
+const rexBackend: NameSyncBackend = {
+  available() {
+    return !!rexPane();
+  },
+  async setName(pi, name) {
+    const pane = rexPane();
+    if (!pane) return { ok: false, error: "No Rex pane" };
+    const tab = await currentRexTab(pi, pane);
+    if (!tab) return { ok: false, error: "Failed to find the Rex tab for this pane" };
+    if (!rexPriorTab) rexPriorTab = tab;
+    const result = await renameRexTab(pi, tab, name.replace(/\s+/g, " ").trim());
+    if (result.code !== 0)
+      return { ok: false, error: `Failed to rename Rex tab: ${execError(result)}` };
+    return { ok: true };
+  },
+  async clearName(pi) {
+    // pi never renamed the tab, so there is nothing to undo.
+    const prior = rexPriorTab;
+    if (!prior) return { ok: true };
+    const result = await renameRexTab(pi, prior, priorRexLabel(prior));
+    if (result.code !== 0)
+      return { ok: false, error: `Failed to restore Rex tab name: ${execError(result)}` };
+    return { ok: true };
+  },
+  async restore(pi) {
+    const prior = rexPriorTab;
+    if (!prior) return;
+    rexPriorTab = null;
+    await renameRexTab(pi, prior, priorRexLabel(prior));
+  },
+};
+
+// =============================================================================
 // Backend detection and unified sync
 // =============================================================================
 
-/** Pick herdr when inside a herdr session, otherwise tmux. */
+/**
+ * Pick the innermost multiplexer: herdr or tmux running inside a Rex pane owns
+ * the label nearest pi, and Rex is a GUI terminal, so it is always outermost.
+ */
 function detectBackend(): NameSyncBackend | undefined {
   if (herdrBackend.available()) return herdrBackend;
   if (tmuxBackend.available()) return tmuxBackend;
+  if (rexBackend.available()) return rexBackend;
   return undefined;
 }
 
@@ -212,7 +324,8 @@ async function syncWindowName(
   opts: { notifyOnError: boolean },
 ): Promise<void> {
   // Only a terminal session owns the pane it runs in. Pi Web sessions run in its
-  // server, which would rename whichever pane or tab launched pi-web.
+  // server, which would rename whichever pane or tab launched pi-web. The same
+  // check keeps subagents, which inherit REX_BLOCK, off their parent's tab.
   if (ctx.mode !== "tui") return;
   const backend = detectBackend();
   if (!backend) return;
@@ -338,13 +451,13 @@ export default function (pi: ExtensionAPI): void {
 
       const next = value.trim();
       if (next === current) {
-        // No session entry for a no-op edit, but still re-push to tmux so the
+        // No session entry for a no-op edit, but still re-push the label so the
         // dialog doubles as a manual re-sync when the window drifted.
         await syncWindowName(pi, ctx, next || undefined, { notifyOnError: true });
         return;
       }
 
-      // Fires session_info_changed, which drives the tmux sync below.
+      // Fires session_info_changed, which drives the label sync below.
       pi.setSessionName(next);
       ctx.ui.notify(
         next ? `Session name set: ${pi.getSessionName() ?? next}` : "Session name cleared",
