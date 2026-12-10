@@ -11,6 +11,11 @@ set -euo pipefail
 die() { echo "figma-node: $*" >&2; exit 1; }
 command -v figma-pp-cli >/dev/null || die "figma-pp-cli is not installed. See the figma skill."
 command -v jq >/dev/null || die "jq is not installed."
+# Token comes from the keychain at run time; nothing is stored on disk.
+if [ -z "${FIGMA_ACCESS_TOKEN:-}" ]; then
+  FIGMA_ACCESS_TOKEN="$(security find-generic-password -a "$USER" -s figma-pat -w 2>/dev/null)" || die "no figma-pat in keychain. See the figma skill's Auth section."
+  export FIGMA_ACCESS_TOKEN
+fi
 
 [ $# -ge 1 ] || die "usage: figma-node.sh <figma-url> [depth] | <file_key> <node_id> [depth]"
 

@@ -9,7 +9,7 @@ allowed-tools: "Read Bash"
 
 Drives the `figma-pp-cli` binary (Go, REST API, local SQLite cache). Use it to read designs, not to edit them.
 
-Binary: `~/.local/bin/figma-pp-cli` (version `2026.9.1`). Auth is saved in `~/.config/figma-pp-cli/config.toml`, so commands work with no env var.
+Binary: `~/.local/bin/figma-pp-cli` (version `2026.9.1`). Auth comes from the macOS keychain (`figma-pat`) at run time, never from a file. Run direct commands through `scripts/figma-cli.sh` (same args as `figma-pp-cli`); `figma-node.sh` does this itself.
 
 ## Start here: one command per Figma link
 
@@ -53,16 +53,18 @@ Depth cuts off nested content. If a card or tile looks empty in `nodes.json`, fi
 
 ## Direct commands
 
+`fig` below stands for `~/.agents/skills/figma/scripts/figma-cli.sh` (keychain auth). Bare `figma-pp-cli` has no token.
+
 ```bash
-figma-pp-cli doctor                                              # auth + reachability
-figma-pp-cli files KEY --depth 2 --json > /tmp/pages.json        # pages and top frames (one read; cache it)
-figma-pp-cli me --agent                                          # who the token belongs to
-figma-pp-cli frame extract KEY --ids 139-2 --depth 4 --agent     # compact tree
-figma-pp-cli files nodes get-file KEY --ids 139:2 --depth 3 --agent  # raw node JSON
-figma-pp-cli images KEY --ids 139:2 --scale 2 --format png --agent  # returns render URLs
-figma-pp-cli dev-mode dump KEY --node 139-2                      # Markdown hand-off bundle
-figma-pp-cli files comments KEY --agent                          # design comments
-figma-pp-cli which "<capability in plain words>"                 # find a command
+fig doctor                                                       # auth + reachability
+fig files KEY --depth 2 --json > /tmp/pages.json        # pages and top frames (one read; cache it)
+fig me --agent                                                   # who the token belongs to
+fig frame extract KEY --ids 139-2 --depth 4 --agent     # compact tree
+fig files nodes get-file KEY --ids 139:2 --depth 3 --agent  # raw node JSON
+fig images KEY --ids 139:2 --scale 2 --format png --agent  # returns render URLs
+fig dev-mode dump KEY --node 139-2                      # Markdown hand-off bundle
+fig files comments KEY --agent                          # design comments
+fig which "<capability in plain words>"                 # find a command
 ```
 
 `images` returns URLs, not files. Download with `curl -sL "$url" -o out.png`. The URLs expire after about 30 days.
@@ -78,21 +80,22 @@ figma-pp-cli which "<capability in plain words>"                 # find a comman
 
 ## Auth
 
-The token is a Figma personal access token (`figd_…`). It lives in the macOS keychain as `figma-pat` and is copied into the CLI config:
+The token is a Figma personal access token (`figd_…`). It lives only in the macOS keychain as `figma-pat`. The scripts export it as `FIGMA_ACCESS_TOKEN` for one process. Never run `auth set-token`: it writes the token in plain text to `~/.config/figma-pp-cli/config.toml`. That file should hold no `figd_` value (`auth logout` clears it).
 
 ```bash
-figma-pp-cli auth set-token "$(security find-generic-password -a "$USER" -s figma-pat -w)"
-figma-pp-cli doctor
+~/.agents/skills/figma/scripts/figma-cli.sh doctor
 ```
 
-Never print the token or put it on the command line by value.
+Never print the token, cat the config, or put the token on the command line by value.
+
+**Slides files** (`/slides/` URLs) return 400 on the files and nodes endpoints. Only `files comments KEY` works; ask for a screenshot of the slide.
 
 Figma caps tokens at 90 days. When `doctor` reports `Auth` failing or a command exits 4, ask the user for a new token:
 
 1. figma.com → account menu → **Settings** → **Security** → **Personal access tokens** → **Generate new token**.
 2. Expiration: 90 days. Scopes, all read-only: `file_content:read`, `file_metadata:read`, `file_comments:read`, `file_dev_resources:read`, `file_versions:read`, `library_content:read`, `library_assets:read`, `current_user:read`.
 3. On the Mac: `security add-generic-password -U -a "$USER" -s figma-pat -w` and paste the token at the prompt.
-4. Run the two commands above.
+4. Run the `doctor` command above.
 
 ## Install or update
 
