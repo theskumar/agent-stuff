@@ -230,21 +230,55 @@ function findSessionFile(id: string): string | undefined {
   return undefined;
 }
 
+/** Re-fire delays for a batch nobody acked: 10m, 30m, then hourly. */
+const REFIRE_MIN = [10, 30, 60];
+
+function refireDelay(count: number): number {
+  return REFIRE_MIN[Math.min(Math.max(count, 1), REFIRE_MIN.length) - 1] * 60_000;
+}
+
+/**
+ * Fire when there is pending activity the agent has not been told about (new events since the last
+ * fire), else only after the backoff: an unacked batch must not cost a model run every poll.
+ */
+function shouldFire(watch: Watch, now: number): boolean {
+  const f = watch.fired;
+  if (!f || watch.pending.length !== f.size) return true;
+  return now - f.at >= refireDelay(f.count);
+}
+
 async function cmdPoll(p: Parsed): Promise<void> {
   const id = store.resolve(p.positional[0] ?? die("give a watch id")).id;
   const verbose = p.flags.has("--verbose");
   const result = await store.withLock(id, async () => {
     const watch = store.read(id) ?? die(`watch ${id} vanished`);
-    const outcome = await pollWatch(watch, Date.now(), verbose);
+    const now = Date.now();
+    const outcome = await pollWatch(watch, now, verbose);
     if (watch.status === "ended" && !watch.pending.length) finish(watch);
+    const fire = watch.pending.length > 0 && shouldFire(watch, now);
+    if (fire) {
+      const same = watch.fired && watch.fired.size === watch.pending.length;
+      watch.fired = {
+        at: now,
+        count: same ? (watch.fired?.count ?? 0) + 1 : 1,
+        size: watch.pending.length,
+      };
+    }
     store.write(watch);
-    return { watch, outcome };
+    return { watch, outcome, fire };
   });
-  const { watch, outcome } = result;
+  const { watch, outcome, fire } = result;
   for (const error of outcome.errors) process.stderr.write(`watch: ${error}\n`);
-  if (watch.pending.length) {
+  if (fire) {
     console.log(formatPending(watch));
     process.exit(0);
+  }
+  if (watch.pending.length) {
+    const next = new Date((watch.fired?.at ?? 0) + refireDelay(watch.fired?.count ?? 0));
+    console.log(
+      `watch ${id}: ${watch.pending.length} pending, waiting for ack (re-fires ${next.toLocaleTimeString()})`,
+    );
+    process.exit(1);
   }
   console.log(
     watch.status === "done"
@@ -260,6 +294,7 @@ async function cmdAck(p: Parsed): Promise<void> {
     const w = store.read(id) ?? die(`watch ${id} vanished`);
     const n = w.pending.length;
     w.pending = [];
+    w.fired = undefined;
     if (w.status === "ended") finish(w);
     store.write(w);
     console.log(

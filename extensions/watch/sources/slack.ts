@@ -66,6 +66,9 @@ const CLI = path.join(os.homedir(), ".agents", "skills", "slack", "scripts", "sl
 const ID_RE = /^[CDG](?=[A-Z0-9]*\d)[A-Z0-9]{8,}$/;
 const PERMALINK_RE =
   /^https?:\/\/([\w-]+)\.slack\.com\/archives\/([A-Z0-9]+)\/p(\d{10})(\d{6})(?:[?#].*)?$/;
+/** A channel or DM link with no message part: https://ws.slack.com/archives/D0123ABCD */
+const CHANNEL_URL_RE =
+  /^https?:\/\/([\w-]+)\.slack\.com\/archives\/([CDG][A-Z0-9]{6,})\/?(?:[?#].*)?$/;
 
 function normTs(raw: string): string | null {
   const s = raw.replace(/^p/, "");
@@ -357,7 +360,10 @@ export const slack: Source = {
   describe:
     "Slack permalink, channel id (C…/D…/G…), #channel, slack:<channel>[/<thread_ts>] · new messages and thread replies",
   every: "2m",
-  match(input) {
+  match(given) {
+    const input = /^slack:https?:/.test(given) ? given.slice(6) : given;
+    const channelLink = CHANNEL_URL_RE.exec(input);
+    if (channelLink) return channelRef(channelLink[2], input, channelLink[1]);
     const link = PERMALINK_RE.exec(input);
     if (link) {
       const [, ws, channel, sec, micro] = link;

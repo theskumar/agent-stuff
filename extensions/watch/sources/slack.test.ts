@@ -60,6 +60,18 @@ test("match: permalinks, ids, slack: shorthand, #name; rejects others", () => {
   assert.equal(dmLink.key, "D0DM000001");
   assert.equal(dmLink.mode, "channel");
 
+  // A bare channel or DM link (no message part) watches the whole channel.
+  for (const url of [
+    "https://acme.slack.com/archives/D0DM000001",
+    "https://acme.slack.com/archives/C0CHAN0001/",
+    "slack:https://acme.slack.com/archives/C0CHAN0001",
+  ]) {
+    const r = ref(url);
+    assert.equal(r.mode, "channel", url);
+    assert.equal(r.key, /D0DM/.test(url) ? "D0DM000001" : "C0CHAN0001");
+    assert.equal(r.ws, "acme");
+  }
+
   for (const id of ["D0DM000001", "C0CHAN0001", "G01ABCDEF2G", "slack:C0CHAN0001"]) {
     const r = ref(id);
     assert.equal(r.mode, "channel");

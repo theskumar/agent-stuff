@@ -54,6 +54,8 @@ export interface Watch {
   ended?: string;
   seen: string[];
   pending: PendingEvent[];
+  /** Last time the pending batch triggered the agent; cleared on ack. Drives the re-fire backoff. */
+  fired?: { at: number; count: number; size: number };
 }
 
 export function newId(): string {

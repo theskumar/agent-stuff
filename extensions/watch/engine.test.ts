@@ -186,8 +186,15 @@ test("CLI: add with a schedule job, poll, ack, rm", () => {
   const polled = cli("poll", info.id);
   assert.equal(polled.code, 0);
   assert.match(polled.out, /new line/);
-  assert.equal(cli("poll", info.id).code, 0, "pending stays until acked");
-  assert.match(cli("ack", info.id).out, /1 acked/);
+  const again = cli("poll", info.id);
+  assert.equal(again.code, 1, "an unacked batch backs off instead of re-firing every poll");
+  assert.match(again.out, /1 pending, waiting for ack/);
+  fs.appendFileSync(log, "second line\n");
+  const more = cli("poll", info.id);
+  assert.equal(more.code, 0, "new activity fires straight away");
+  assert.match(more.out, /second line/);
+  assert.equal(cli("poll", info.id).code, 1);
+  assert.match(cli("ack", info.id).out, /2 acked/);
   assert.equal(cli("poll", info.id).code, 1);
 
   assert.equal(cli("rm", info.id).code, 0);
