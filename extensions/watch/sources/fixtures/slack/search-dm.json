@@ -1,0 +1,7 @@
+{
+ "ok": true,
+ "result": {
+  "results": "# Search Results for: \n\n## Messages (3 results)\n### Result 1 of 3\nChannel: DM (ID: D0DM000001)\nParticipants: Alex Self (ID: U0SELF0001), Jamie Peer (ID: U0PEER0002)\nFrom: Jamie Peer <jamie@example.com> (ID: U0PEER0002) \nTime: 2026-12-11 10:00:00 IST\nMessage_ts: 1796961600.000100\nPermalink: [link](https://acme.slack.com/archives/D0DM000001/p1796961600000100)\nText: \n> Morning! Did you see the <https://example.com/doc|design doc>?\n> It has <@U0SELF0001|Alex Self> on it.\n\n---\n### Result 2 of 3\nChannel: DM (ID: D0DM000001)\nParticipants: Alex Self (ID: U0SELF0001), Jamie Peer (ID: U0PEER0002)\nFrom: Alex Self <alex@example.com> (ID: U0SELF0001) \nTime: 2026-12-11 10:05:00 IST\nMessage_ts: 1796961900.000200\nPermalink: [link](https://acme.slack.com/archives/D0DM000001/p1796961900000200)\nText: \n> > Did you see the design doc?\n> Yes, reading now.\n\n---\n### Result 3 of 3\nChannel: DM (ID: D0DM000001)\nParticipants: Alex Self (ID: U0SELF0001), Jamie Peer (ID: U0PEER0002)\nFrom: Jamie Peer <jamie@example.com> (ID: U0PEER0002) \nTime: 2026-12-11 10:10:00 IST\nMessage_ts: 1796962200.000300\nPermalink: [link](https://acme.slack.com/archives/D0DM000001/p1796962200000300)\nText: \n\n\n---\n",
+  "pagination_info": "End of results - No more pages available.\n"
+ }
+}

@@ -327,7 +327,9 @@ function isExpiringSoon(credentials) {
   if (!credentials || !credentials.expiry_date) {
     return false;
   }
-  return credentials.expiry_date < Date.now() + 60_000;
+  // Match google-auth-library's eager refresh window (5 min); with a shorter one its own
+  // refresh runs first and fails in cloud mode (no client secret).
+  return credentials.expiry_date < Date.now() + 5 * 60_000;
 }
 
 function openUrlInBrowser(targetUrl) {

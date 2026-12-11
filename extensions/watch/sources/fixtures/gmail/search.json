@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "email": "owner@example.com",
+  "logs": [],
+  "result": {
+    "messages": [
+      {
+        "id": "18801400aa11bb22",
+        "threadId": "18801400aa11bb22",
+        "internalDate": "1797000000000",
+        "labelIds": ["INBOX"],
+        "snippet": "Alex Rivera has accepted this invitation.",
+        "headers": {
+          "from": "\"Alex Rivera | Acme\" <alex@example.com>",
+          "subject": "Accepted: Design review @ Mon Dec 14, 2026 1pm",
+          "auto-submitted": "auto-generated"
+        },
+        "body": "Alex Rivera has accepted this invitation."
+      },
+      {
+        "id": "18801400cc33dd44",
+        "threadId": "18801400cc33dd44",
+        "internalDate": "1796999000000",
+        "labelIds": ["INBOX"],
+        "snippet": "Here are the questions for Monday",
+        "headers": {
+          "from": "\"Alex Rivera | Acme\" <alex@example.com>",
+          "subject": "Questions for the design review",
+          "list-unsubscribe": "<mailto:googlegroups-manage+1+unsubscribe@googlegroups.com>",
+          "mailing-list": "list eng@example.com; contact eng+owners@example.com"
+        },
+        "body": "Here are the questions for Monday:\n1. How does the cache invalidate?\n2. What breaks first at 10x?\n-- \nAlex"
+      }
+    ]
+  }
+}

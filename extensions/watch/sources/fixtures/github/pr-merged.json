@@ -1,0 +1,327 @@
+{
+ "data": {
+  "viewer": {
+   "login": "dev-4"
+  },
+  "repository": {
+   "issueOrPullRequest": {
+    "__typename": "PullRequest",
+    "title": "Add the widget frobnicator",
+    "url": "https://github.com/acme/widgets/pull/7",
+    "state": "MERGED",
+    "closedAt": "2026-11-26T06:27:52Z",
+    "merged": true,
+    "mergedAt": "2026-11-26T06:27:52Z",
+    "mergedBy": {
+     "__typename": "User",
+     "login": "dev-4"
+    },
+    "headRefOid": "a61323c0627bd9271bde3817621c338852c217b2",
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "3cba56a1e91a61a1840632926f8ab5c1c14b7ef9",
+        "abbreviatedOid": "3cba56a",
+        "messageHeadline": "commit message 14",
+        "committedDate": "2026-11-25T04:15:39Z",
+        "author": {
+         "name": "Dev",
+         "user": {
+          "login": "dev-1"
+         }
+        },
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "commit": {
+        "oid": "e50f3932a43de6a5e793871c47755144da7c7831",
+        "abbreviatedOid": "e50f393",
+        "messageHeadline": "commit message 15",
+        "committedDate": "2026-11-25T05:33:43Z",
+        "author": {
+         "name": "Dev",
+         "user": {
+          "login": "dev-1"
+         }
+        },
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "commit": {
+        "oid": "a61323c0627bd9271bde3817621c338852c217b2",
+        "abbreviatedOid": "a61323c",
+        "messageHeadline": "commit message 16",
+        "committedDate": "2026-11-26T03:04:43Z",
+        "author": {
+         "name": "Dev",
+         "user": {
+          "login": "dev-1"
+         }
+        },
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    "reviews": {
+     "nodes": [
+      {
+       "databaseId": 6052345528,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-11-25T05:33:54Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6052345528",
+       "author": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      },
+      {
+       "databaseId": 6052383899,
+       "state": "COMMENTED",
+       "body": "Body text 17",
+       "submittedAt": "2026-11-25T05:37:52Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6052383899",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-3"
+       }
+      },
+      {
+       "databaseId": 6052392124,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-11-25T05:38:45Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6052392124",
+       "author": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      }
+     ]
+    },
+    "comments": {
+     "nodes": [
+      {
+       "databaseId": 7151695953,
+       "body": "Body text 18",
+       "createdAt": "2026-11-25T03:12:34Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7151695953",
+       "author": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      },
+      {
+       "databaseId": 7151876798,
+       "body": "Body text 19",
+       "createdAt": "2026-11-25T03:23:54Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7151876798",
+       "author": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      },
+      {
+       "databaseId": 7152268899,
+       "body": "Body text 20",
+       "createdAt": "2026-11-25T03:49:05Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7152268899",
+       "author": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      }
+     ]
+    },
+    "reviewThreads": {
+     "nodes": [
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4690391857,
+          "body": "Body text 21",
+          "createdAt": "2026-11-25T04:28:01Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690391857",
+          "path": "src/widget.py",
+          "line": 407,
+          "originalLine": 407,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-3"
+          }
+         },
+         {
+          "databaseId": 4690786509,
+          "body": "Body text 22",
+          "createdAt": "2026-11-25T05:30:41Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690786509",
+          "path": "src/widget.py",
+          "line": 407,
+          "originalLine": 407,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4690391865,
+          "body": "Body text 23",
+          "createdAt": "2026-11-25T04:28:02Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690391865",
+          "path": "src/widget.py",
+          "line": 303,
+          "originalLine": 303,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-3"
+          }
+         },
+         {
+          "databaseId": 4690786672,
+          "body": "Body text 24",
+          "createdAt": "2026-11-25T05:30:43Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690786672",
+          "path": "src/widget.py",
+          "line": 303,
+          "originalLine": 303,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4690839629,
+          "body": "Body text 25",
+          "createdAt": "2026-11-25T05:37:52Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690839629",
+          "path": "src/widget.py",
+          "line": 581,
+          "originalLine": 581,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-3"
+          }
+         },
+         {
+          "databaseId": 4690845619,
+          "body": "Body text 26",
+          "createdAt": "2026-11-25T05:38:45Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4690845619",
+          "path": "src/widget.py",
+          "line": 581,
+          "originalLine": 581,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "timelineItems": {
+     "nodes": [
+      {
+       "__typename": "ClosedEvent",
+       "createdAt": "2026-11-26T06:27:52Z",
+       "actor": {
+        "__typename": "User",
+        "login": "dev-4"
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "email": "owner@example.com",
+  "logs": [],
+  "result": {
+    "event": {
+      "id": "7q2kd9fh3n4vb1m8c6s0pujl2e",
+      "status": "cancelled",
+      "htmlLink": "https://www.google.com/calendar/event?eid=N3Eya2Q5ZmgzbjR2YjFtOGM2czBwdWpsMmUgb3duZXJAZXhhbXBsZS5jb20",
+      "updated": "2026-12-12T09:00:00.000Z",
+      "summary": "Design review",
+      "organizer": { "email": "owner@example.com", "self": true },
+      "start": { "dateTime": "2026-12-14T13:00:00+05:30" },
+      "end": { "dateTime": "2026-12-14T13:45:00+05:30" },
+      "attendees": [{ "email": "alex@example.com", "responseStatus": "needsAction" }]
+    },
+    "tz": "Asia/Kolkata",
+    "names": {}
+  }
+}

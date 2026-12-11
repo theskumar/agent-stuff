@@ -1,0 +1,7 @@
+{
+ "ok": true,
+ "result": {
+  "results": "# Search Results for: team-chat\n\n## Channels (2 results)\n### Result 1 of 2\nName: #team-chat\nPermalink: [link](https://acme.slack.com/archives/C0CHAN0001)\nChannel Type: private_channel\n\n---\n\n### Result 2 of 2\nName: #team-chat-archive\nPermalink: [link](https://acme.slack.com/archives/C0CHAN0009)\nChannel Type: public_channel\n\n---\n\n",
+  "pagination_info": "End of results - No more pages available.\n"
+ }
+}

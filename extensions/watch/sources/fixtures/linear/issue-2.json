@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "resource_type": "issues",
+    "source": "live"
+  },
+  "results": {
+    "identifier": "ACME-12",
+    "title": "Fix login redirect loop",
+    "state": {
+      "name": "In Review"
+    },
+    "assignee": {
+      "id": "user-jordan",
+      "name": "Jordan Lee"
+    },
+    "priority": 1,
+    "dueDate": "2026-03-10",
+    "labels": {
+      "nodes": [
+        {
+          "name": "Backend"
+        }
+      ]
+    },
+    "updatedAt": "2026-03-02T09:30:00.000Z",
+    "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect"
+  }
+}

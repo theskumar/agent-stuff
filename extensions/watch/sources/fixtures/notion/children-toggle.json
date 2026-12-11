@@ -1,0 +1,25 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000051",
+      "type": "bulleted_list_item",
+      "has_children": true,
+      "last_edited_time": "2026-03-01T09:00:00.000Z",
+      "bulleted_list_item": {
+        "rich_text": [
+          {
+            "type": "text",
+            "plain_text": "Nested point",
+            "text": {
+              "content": "Nested point"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}

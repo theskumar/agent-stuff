@@ -1,0 +1,25 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000621",
+      "type": "paragraph",
+      "has_children": false,
+      "last_edited_time": "2026-03-01T09:00:00.000Z",
+      "paragraph": {
+        "rich_text": [
+          {
+            "type": "text",
+            "plain_text": "Right column text",
+            "text": {
+              "content": "Right column text"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}

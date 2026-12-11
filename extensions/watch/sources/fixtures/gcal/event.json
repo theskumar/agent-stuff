@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "email": "owner@example.com",
+  "authMode": "cloud",
+  "timeoutMs": 40000,
+  "logs": [],
+  "result": {
+    "event": {
+      "id": "7q2kd9fh3n4vb1m8c6s0pujl2e",
+      "status": "confirmed",
+      "htmlLink": "https://www.google.com/calendar/event?eid=N3Eya2Q5ZmgzbjR2YjFtOGM2czBwdWpsMmUgb3duZXJAZXhhbXBsZS5jb20",
+      "updated": "2026-12-11T11:27:50.008Z",
+      "summary": "Design review",
+      "description": "Agenda for Thursday.<br>Walk through the API changes and open questions.",
+      "organizer": { "email": "owner@example.com", "self": true },
+      "start": { "dateTime": "2026-12-14T13:00:00+05:30", "timeZone": "Asia/Kolkata" },
+      "end": { "dateTime": "2026-12-14T13:45:00+05:30", "timeZone": "Asia/Kolkata" },
+      "attendees": [
+        { "email": "alex@example.com", "responseStatus": "needsAction" },
+        { "email": "owner@example.com", "responseStatus": "accepted", "self": true, "organizer": true },
+        { "email": "room-4@resource.calendar.google.com", "responseStatus": "accepted", "resource": true }
+      ]
+    },
+    "tz": "Asia/Kolkata",
+    "names": { "alex@example.com": "Alex Rivera", "owner@example.com": "Pat Owner" }
+  }
+}

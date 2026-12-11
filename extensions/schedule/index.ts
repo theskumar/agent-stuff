@@ -166,7 +166,7 @@ const Params = Type.Object({
 
 type ParamsT = Static<typeof Params>;
 
-const DESCRIPTION = `Schedule prompts and reminders that fire later or on repeat, even when no terminal is open: a background runner on this Mac fires them through pi-web, so each prompt run is a pi-web session with a push notification. Use it whenever the user asks to be reminded, to do or check something later, to repeat a task on a cadence, or to be told when something changes ("remind me at 3pm to …", "in 45 minutes check …", "every hour check …", "weekdays at 9 summarize …", "tell me when PR 123 merges", "cancel the deploy check").
+const DESCRIPTION = `Schedule prompts and reminders that fire later or on repeat, even when no terminal is open: a background runner on this Mac fires them through pi-web, so each prompt run is a pi-web session with a push notification. Use it whenever the user asks to be reminded, to do or check something later, to repeat a task on a cadence, or to be told when something changes ("remind me at 3pm to …", "in 45 minutes check …", "every hour check …", "weekdays at 9 summarize …", "tell me when PR 123 merges", "cancel the deploy check"). To follow new activity (replies, comments, reviews, RSVPs) in Slack, a PR, Linear, Notion, a calendar event or Gmail, use the watch tool instead.
 
 add needs prompt plus exactly one timing field: in, at, every or cron. Turn spoken times into these yourself (weekdays at 9 → cron "0 9 * * 1-5"); if a time is ambiguous, ask instead of guessing.
 kind remind only notifies (pi-web push to the phone, plus a macOS notification) with the prompt text; use it for plain reminders. kind prompt (default) runs an agent turn.

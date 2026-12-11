@@ -14,6 +14,7 @@ When reporting information to me, be extremely concise and sacrifice grammer for
   - `amazon search <query> [--min N --max N]` and `amazon product <asin-or-url>`: Amazon.in listings as JSON.
   - `ci-wait [pr]`: wait for PR checks, then print failing job logs. Use it instead of `sleep` polling.
   - `pi-schedule`: scheduled jobs and their background runner (`pi-schedule status` for health).
+  - `watch`: the CLI behind the `watch` tool (`watch list`, `watch show <id>`, `watch ack <id>`, `watch test <url> --since 3d`).
 
 ## External research
 
@@ -27,6 +28,8 @@ When reporting information to me, be extremely concise and sacrifice grammer for
 ## Scheduling
 
 Reminders, prompts for later, recurring checks and "tell me when X changes": use the `schedule` tool. The codemode tool list cuts its description, so run `describeTool("schedule")` before the first call.
+
+Waiting on activity in a Slack DM or thread, a PR (reviews, CI), a Linear issue, Notion comments, a calendar RSVP or a Gmail thread: use the `watch` tool. New activity is posted here between turns. Summarise it, suggest drafts, then ack it.
 
 ## Slack
 

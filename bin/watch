@@ -1,0 +1,4 @@
+#!/bin/sh
+# watch: on-demand watchers for Slack, GitHub PRs, Linear, Notion, Calendar and Gmail (source: extensions/watch/cli.ts).
+dir="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec node "$dir/../extensions/watch/cli.ts" "$@"

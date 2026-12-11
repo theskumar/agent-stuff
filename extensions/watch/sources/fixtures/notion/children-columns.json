@@ -1,0 +1,23 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000061",
+      "type": "column",
+      "has_children": true,
+      "last_edited_time": "2026-03-01T09:00:00.000Z",
+      "column": {}
+    },
+    {
+      "object": "block",
+      "id": "b0000000-0000-4000-8000-000000000062",
+      "type": "column",
+      "has_children": true,
+      "last_edited_time": "2026-03-01T09:00:00.000Z",
+      "column": {}
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null
+}

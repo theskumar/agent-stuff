@@ -1,0 +1,27 @@
+{
+  "object": "page",
+  "id": "0123abcd-0000-4000-8000-00000000beef",
+  "url": "https://app.notion.com/p/Launch-Plan-0123abcd00004000800000000000beef",
+  "last_edited_time": "2026-03-01T10:00:00.000Z",
+  "last_edited_by": {
+    "object": "user",
+    "id": "aaaa0000-0000-4000-8000-000000000001"
+  },
+  "in_trash": false,
+  "archived": false,
+  "properties": {
+    "title": {
+      "id": "title",
+      "type": "title",
+      "title": [
+        {
+          "type": "text",
+          "plain_text": "Launch Plan",
+          "text": {
+            "content": "Launch Plan"
+          }
+        }
+      ]
+    }
+  }
+}

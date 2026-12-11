@@ -1,0 +1,7 @@
+{
+ "ok": true,
+ "result": {
+  "messages": "Channel: #team-chat (C0CHAN0001)\n\n=== THREAD PARENT MESSAGE ===\nFrom: Jamie Peer <jamie@example.com> (U0PEER0002)\nTime: 2026-12-10 19:53:51 IST\nMessage TS: 1796912631.569439\n> Proposal: ship the widget behind a flag first, then\n> roll it out to everyone next week.\n> Thread: 3 replies (latest: 2026-12-10 20:10:00 IST)\n\n=== THREAD REPLIES (3 of 3 replies) ===\n\n--- Reply 1 of 3 ---\nFrom: Robin Other <robin@example.com> (U0OTHR0003)\nTime: 2026-12-10 19:54:27 IST\nMessage TS: 1796912667.277899\n> Sounds good to me.\n> Reactions: :+1: (2)\n\n--- Reply 2 of 3 ---\nFrom: Alex Self <alex@example.com> (U0SELF0001)\nTime: 2026-12-10 19:57:56 IST\nMessage TS: 1796912876.130259\n> Agreed, I'll set up the flag.\n\n--- Reply 3 of 3 ---\nFrom: Flagbot <botuser-T000-B000@slack-bots.com> (U0BOT00004)\nTime: 2026-12-10 20:10:00 IST\nMessage TS: 1796913600.000100\n> Flag `widget` created.\n> Files: flag.png (ID: F000, image/png, 1 KB)\n",
+  "pagination_info": "There are no more messages in this thread.\n"
+ }
+}

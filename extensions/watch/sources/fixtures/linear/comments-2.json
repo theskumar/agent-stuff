@@ -1,0 +1,83 @@
+{
+  "meta": {
+    "resource_type": "comments",
+    "source": "live"
+  },
+  "results": {
+    "comments": [
+      {
+        "id": "c4444444-reply",
+        "body": "Thanks, reviewing now.",
+        "createdAt": "2026-03-02T09:20:00.000Z",
+        "updatedAt": "2026-03-02T09:20:00.000Z",
+        "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect#comment-c4444444",
+        "quotedText": null,
+        "user": {
+          "id": "user-jordan",
+          "name": "Jordan Lee",
+          "displayName": "jordan"
+        },
+        "parent": {
+          "id": "c2222222-self"
+        }
+      },
+      {
+        "id": "c3333333-bot",
+        "body": "Linked a pull request.",
+        "createdAt": "2026-03-02T09:10:00.000Z",
+        "updatedAt": "2026-03-02T09:10:00.000Z",
+        "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect#comment-c3333333",
+        "quotedText": null,
+        "user": null,
+        "parent": null
+      },
+      {
+        "id": "c2222222-self",
+        "body": "Fix is up for review.",
+        "createdAt": "2026-03-02T09:00:00.000Z",
+        "updatedAt": "2026-03-02T09:00:00.000Z",
+        "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect#comment-c2222222",
+        "quotedText": null,
+        "user": {
+          "id": "user-alex",
+          "name": "Alex Rivera",
+          "displayName": "alex",
+          "email": "alex@example.com",
+          "active": true
+        },
+        "parent": null
+      },
+      {
+        "id": "c1111111-new",
+        "body": "I can reproduce it on staging.",
+        "createdAt": "2026-03-01T11:00:00.000Z",
+        "updatedAt": "2026-03-01T11:00:00.000Z",
+        "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect#comment-c1111111",
+        "quotedText": null,
+        "user": {
+          "id": "user-jordan",
+          "name": "Jordan Lee",
+          "displayName": "jordan",
+          "email": "jordan@example.com"
+        },
+        "parent": null
+      },
+      {
+        "id": "c0000000-old",
+        "body": "Opened this while triaging.",
+        "createdAt": "2026-02-20T08:00:00.000Z",
+        "updatedAt": "2026-02-20T08:00:00.000Z",
+        "url": "https://linear.app/acme/issue/ACME-12/fix-login-redirect#comment-c0000000",
+        "quotedText": null,
+        "user": {
+          "id": "user-alex",
+          "name": "Alex Rivera",
+          "displayName": "alex",
+          "email": "alex@example.com",
+          "active": true
+        },
+        "parent": null
+      }
+    ]
+  }
+}

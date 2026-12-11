@@ -1,0 +1,6 @@
+[
+ {
+  "name": "slack_search_public_and_private",
+  "description": "Searches for messages. Current logged in user's user_id is U0SELF0001. More text."
+ }
+]

@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "email": "owner@example.com",
+  "logs": [],
+  "result": {
+    "subject": "Agenda for Thursday",
+    "messages": [
+      {
+        "id": "1880132678427eea",
+        "threadId": "1880132678427eea",
+        "internalDate": "1780920000000",
+        "labelIds": ["INBOX", "IMPORTANT"],
+        "snippet": "Can we add the API changes to Thursday's agenda?",
+        "headers": { "from": "\"Jordan Lee | Acme\" <jordan@example.com>", "subject": "Agenda for Thursday" },
+        "body": "Hi,\n\nCan we add the API changes to Thursday's agenda? It needs a decision this week.\n\nThanks,\nJordan"
+      },
+      {
+        "id": "1880132a11b2c3d4",
+        "threadId": "1880132678427eea",
+        "internalDate": "1780921000000",
+        "labelIds": ["SENT"],
+        "snippet": "Yes, added it.",
+        "headers": { "from": "Pat Owner <owner@example.com>", "subject": "Re: Agenda for Thursday" },
+        "body": "Yes, added it.\n\nOn Mon, Jun 8, 2026 at 6:04 PM Jordan Lee <jordan@example.com>\nwrote:\n\n> Hi,\n> Can we add the API changes to Thursday's agenda?\n"
+      },
+      {
+        "id": "1880132f55e6f708",
+        "threadId": "1880132678427eea",
+        "internalDate": "1780922000000",
+        "labelIds": ["INBOX"],
+        "snippet": "Your Acme Tools trial ends soon",
+        "headers": {
+          "from": "Acme Tools <no-reply@acme-tools.example>",
+          "subject": "Re: Agenda for Thursday",
+          "list-unsubscribe": "<https://acme-tools.example/unsub>"
+        },
+        "body": ""
+      }
+    ]
+  }
+}

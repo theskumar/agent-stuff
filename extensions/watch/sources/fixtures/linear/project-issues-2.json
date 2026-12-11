@@ -1,0 +1,44 @@
+[
+  {
+    "identifier": "ACME-12",
+    "title": "Fix login redirect",
+    "state": {
+      "name": "In Review"
+    },
+    "assignee": {
+      "name": "Alex Rivera"
+    },
+    "updatedAt": "2026-03-02T09:30:00.000Z"
+  },
+  {
+    "identifier": "ACME-13",
+    "title": "Cart totals",
+    "state": {
+      "name": "Todo"
+    },
+    "assignee": {
+      "name": "Jordan Lee"
+    },
+    "updatedAt": "2026-03-02T10:00:00.000Z"
+  },
+  {
+    "identifier": "ACME-14",
+    "title": "Pay button copy",
+    "state": {
+      "name": "Todo"
+    },
+    "assignee": {
+      "name": "Jordan Lee"
+    },
+    "updatedAt": "2026-02-25T10:00:00.000Z"
+  },
+  {
+    "identifier": "ACME-20",
+    "title": "Apple Pay support",
+    "state": {
+      "name": "Backlog"
+    },
+    "assignee": null,
+    "updatedAt": "2026-03-02T11:00:00.000Z"
+  }
+]

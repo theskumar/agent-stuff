@@ -1,0 +1,286 @@
+{
+ "data": {
+  "viewer": {
+   "login": "dev-4"
+  },
+  "repository": {
+   "issueOrPullRequest": {
+    "__typename": "PullRequest",
+    "title": "Add the widget frobnicator",
+    "url": "https://github.com/acme/widgets/pull/7",
+    "state": "OPEN",
+    "closedAt": null,
+    "merged": false,
+    "mergedAt": null,
+    "mergedBy": null,
+    "headRefOid": "66ecb1d8a9d57b20d22b3e8fc9fcf5467431302e",
+    "commits": {
+     "nodes": [
+      {
+       "commit": {
+        "oid": "fe85f080fddab7aac36724da55c7db43170b896f",
+        "abbreviatedOid": "fe85f08",
+        "messageHeadline": "commit message 1",
+        "committedDate": "2026-12-10T15:47:30Z",
+        "author": {
+         "name": "Dev",
+         "user": {
+          "login": "dev-1"
+         }
+        },
+        "statusCheckRollup": null
+       }
+      },
+      {
+       "commit": {
+        "oid": "fd7133e1d3b0f170eca873b5ea9ff2456a4d87a4",
+        "abbreviatedOid": "fd7133e",
+        "messageHeadline": "commit message 2",
+        "committedDate": "2026-12-10T15:47:30Z",
+        "author": {
+         "name": "Dev",
+         "user": {
+          "login": "dev-1"
+         }
+        },
+        "statusCheckRollup": null
+       }
+      },
+      {
+       "commit": {
+        "oid": "66ecb1d8a9d57b20d22b3e8fc9fcf5467431302e",
+        "abbreviatedOid": "66ecb1d",
+        "messageHeadline": "commit message 3",
+        "committedDate": "2026-12-10T15:49:43Z",
+        "author": {
+         "name": "Dev",
+         "user": null
+        },
+        "statusCheckRollup": {
+         "state": "SUCCESS",
+         "contexts": {
+          "nodes": [
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           },
+           {
+            "__typename": "CheckRun",
+            "name": "Check",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS"
+           }
+          ]
+         }
+        }
+       }
+      }
+     ]
+    },
+    "reviews": {
+     "nodes": [
+      {
+       "databaseId": 6283115301,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-12-10T15:40:40Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6283115301",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-1"
+       }
+      },
+      {
+       "databaseId": 6283115599,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-12-10T15:40:41Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6283115599",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-1"
+       }
+      },
+      {
+       "databaseId": 6283116022,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-12-10T15:40:43Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6283116022",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-1"
+       }
+      },
+      {
+       "databaseId": 6283256034,
+       "state": "COMMENTED",
+       "body": "",
+       "submittedAt": "2026-12-10T15:49:54Z",
+       "url": "https://github.com/acme/widgets/pull/7#pullrequestreview-6283256034",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-2"
+       }
+      }
+     ]
+    },
+    "comments": {
+     "nodes": [
+      {
+       "databaseId": 7586510725,
+       "body": "Body text 4",
+       "createdAt": "2026-12-10T12:47:19Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7586510725",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-3"
+       }
+      },
+      {
+       "databaseId": 7591645341,
+       "body": "Body text 5",
+       "createdAt": "2026-12-10T15:46:31Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7591645341",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-2"
+       }
+      },
+      {
+       "databaseId": 7591699575,
+       "body": "Body text 6",
+       "createdAt": "2026-12-10T15:50:06Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7591699575",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-2"
+       }
+      },
+      {
+       "databaseId": 7591765018,
+       "body": "Body text 7",
+       "createdAt": "2026-12-10T15:51:56Z",
+       "url": "https://github.com/acme/widgets/pull/7#issuecomment-7591765018",
+       "author": {
+        "__typename": "Bot",
+        "login": "review-bot-2"
+       }
+      }
+     ]
+    },
+    "reviewThreads": {
+     "nodes": [
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4874792769,
+          "body": "Body text 8",
+          "createdAt": "2026-12-10T15:29:25Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874792769",
+          "path": "src/widget.py",
+          "line": 149,
+          "originalLine": 144,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-1"
+          }
+         },
+         {
+          "databaseId": 4874954615,
+          "body": "Body text 9",
+          "createdAt": "2026-12-10T15:40:20Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874954615",
+          "path": "src/widget.py",
+          "line": 149,
+          "originalLine": 144,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4874792783,
+          "body": "Body text 10",
+          "createdAt": "2026-12-10T15:29:26Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874792783",
+          "path": "src/widget.py",
+          "line": 74,
+          "originalLine": 70,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-1"
+          }
+         },
+         {
+          "databaseId": 4874955406,
+          "body": "Body text 11",
+          "createdAt": "2026-12-10T15:40:24Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874955406",
+          "path": "src/widget.py",
+          "line": 74,
+          "originalLine": 70,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "comments": {
+        "nodes": [
+         {
+          "databaseId": 4874792798,
+          "body": "Body text 12",
+          "createdAt": "2026-12-10T15:29:26Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874792798",
+          "path": "src/widget.py",
+          "line": null,
+          "originalLine": 233,
+          "author": {
+           "__typename": "Bot",
+           "login": "review-bot-1"
+          }
+         },
+         {
+          "databaseId": 4874955014,
+          "body": "Body text 13",
+          "createdAt": "2026-12-10T15:40:22Z",
+          "url": "https://github.com/acme/widgets/pull/7#discussion_r4874955014",
+          "path": "src/widget.py",
+          "line": null,
+          "originalLine": 233,
+          "author": {
+           "__typename": "User",
+           "login": "dev-4"
+          }
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "timelineItems": {
+     "nodes": []
+    }
+   }
+  }
+ }
+}

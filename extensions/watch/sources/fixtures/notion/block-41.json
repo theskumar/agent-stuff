@@ -1,0 +1,29 @@
+{
+  "object": "block",
+  "id": "b0000000-0000-4000-8000-000000000041",
+  "type": "table_row",
+  "has_children": false,
+  "last_edited_time": "2026-03-01T09:00:00.000Z",
+  "table_row": {
+    "cells": [
+      [
+        {
+          "type": "text",
+          "plain_text": "Owner",
+          "text": {
+            "content": "Owner"
+          }
+        }
+      ],
+      [
+        {
+          "type": "text",
+          "plain_text": "Alex",
+          "text": {
+            "content": "Alex"
+          }
+        }
+      ]
+    ]
+  }
+}
