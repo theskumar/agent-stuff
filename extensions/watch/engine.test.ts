@@ -152,15 +152,24 @@ test("formatPending wraps activity as untrusted and stays under the cap", () => 
   assert.match(out, new RegExp(`watch ack ${w.id}`));
 });
 
+// Tests must not inherit the pi session that runs them.
+Reflect.deleteProperty(process.env, "PI_SESSION_ID");
+Reflect.deleteProperty(process.env, "PI_SESSION_FILE");
+
 function cli(...args: string[]) {
-  const r = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env: process.env });
+  return cliEnv({}, ...args);
+}
+
+function cliEnv(extra: Record<string, string>, ...args: string[]) {
+  const env = { ...process.env, ...extra };
+  const r = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", env });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
 test("CLI: add with a schedule job, poll, ack, rm", () => {
   const log = path.join(TMP, "a.log");
   fs.writeFileSync(log, "start\n");
-  const added = cli("add", log, "--every", "1m", "--for", "2h", "--json");
+  const added = cli("add", log, "--every", "1m", "--for", "2h", "--new", "--json");
   assert.equal(added.code, 0, added.out);
   const info = JSON.parse(added.out);
   assert.ok(info.jobId);
@@ -212,6 +221,32 @@ test("CLI: session target, and an ended watch cancels its job on ack", () => {
   assert.ok(fs.existsSync(jobFile), "job survives until the agent acks");
   assert.match(cli("ack", info.id).out, /finished/);
   assert.ok(!fs.existsSync(jobFile));
+});
+
+test("CLI: no target is refused; the running pi session is the default", () => {
+  const log = path.join(TMP, "c.log");
+  fs.writeFileSync(log, "");
+  const refused = cli("add", log);
+  assert.notEqual(refused.code, 0);
+  assert.match(refused.out, /say where activity goes/);
+  assert.doesNotMatch(cli("list").out, /c\.log/, "no watch saved");
+
+  const sessionFile = path.join(TMP, "env.jsonl");
+  fs.writeFileSync(sessionFile, "");
+  const added = cliEnv(
+    { PI_SESSION_ID: "env-sess", PI_SESSION_FILE: sessionFile },
+    "add",
+    log,
+    "--json",
+  );
+  assert.equal(added.code, 0, added.out);
+  const info = JSON.parse(added.out);
+  const job = JSON.parse(
+    fs.readFileSync(path.join(TMP, "sched", "jobs", `${info.jobId}.json`), "utf8"),
+  );
+  assert.equal(job.target.type, "session");
+  assert.equal(job.target.sessionId, "env-sess");
+  cli("rm", info.id);
 });
 
 test("CLI: unknown input is rejected", () => {

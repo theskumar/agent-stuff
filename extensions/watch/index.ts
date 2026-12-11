@@ -110,6 +110,7 @@ function addArgs(p: ParamsT, ctx: ExtensionContext): string[] {
   if (p.name) args.push("--name", p.name);
   const deliver = p.deliver ?? "here";
   if (deliver === "notify") args.push("--remind");
+  else if (deliver === "new") args.push("--new");
   else if (p.session_id)
     args.push("--session", p.session_id, "--session-file", sessionFileFor(p.session_id, ctx));
   else if (deliver === "here") {

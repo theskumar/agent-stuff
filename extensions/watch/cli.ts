@@ -5,6 +5,8 @@
  * there is new activity. The agent reads it, suggests actions, then runs `watch ack <id>`.
  */
 
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as core from "../schedule/core.ts";
@@ -34,7 +36,9 @@ const HELP = `watch: watch Slack, GitHub PRs, Linear, Notion, Calendar and Gmail
       --bots / --self     include bot activity / your own activity (dropped by default)
       --no-bots           drop bot activity where the source includes it by default (GitHub)
       --name TEXT         label for lists and prompts
-      --session ID --session-file PATH   post into that conversation (else a new session in --cwd)
+      --session ID [--session-file PATH]   post into that conversation (default: the pi session
+                          running this command, from PI_SESSION_ID / PI_SESSION_FILE)
+      --new               start a fresh session in --cwd for each batch of activity
       --remind            only notify (phone + macOS), no agent run
       --no-schedule       create the watch without a schedule job (poll it yourself)
   watch poll <id> [-v]    poll now; prints pending activity and exits 0 if any, else exits 1
@@ -155,9 +159,8 @@ async function cmdAdd(p: Parsed): Promise<void> {
   void outcome;
 
   if (!p.flags.has("--no-schedule")) {
-    const session = p.flags.get("--session");
-    const sessionFile = p.flags.get("--session-file");
     const remind = p.flags.has("--remind");
+    const { session, sessionFile } = remind || p.flags.has("--new") ? {} : sessionTarget(p);
     const job = jobs.buildJob(
       {
         kind: remind ? "remind" : "prompt",
@@ -192,6 +195,39 @@ async function cmdAdd(p: Parsed): Promise<void> {
   console.log(`  polls every ${every} until ${new Date(watch.until).toLocaleString()}`);
   if (watch.jobId) console.log(`  schedule job ${watch.jobId}`);
   else console.log(`  no schedule job: run watch poll ${watch.id}`);
+}
+
+/**
+ * Where activity goes when neither --new nor --remind is given: --session, else the pi session running
+ * this command (pi sets PI_SESSION_ID / PI_SESSION_FILE for its bash tool). Never a silent new session:
+ * one with no context, fired for every batch, is costly and confusing.
+ */
+function sessionTarget(p: Parsed): { session: string; sessionFile: string } {
+  const flag = p.flags.get("--session");
+  const session = typeof flag === "string" ? flag : process.env.PI_SESSION_ID;
+  if (!session)
+    die("say where activity goes: --session ID, --new or --remind (no pi session found)");
+  const fileFlag = p.flags.get("--session-file");
+  let sessionFile = typeof fileFlag === "string" ? fileFlag : undefined;
+  if (!sessionFile && session === process.env.PI_SESSION_ID)
+    sessionFile = process.env.PI_SESSION_FILE;
+  sessionFile ??= findSessionFile(session);
+  if (!sessionFile || !fs.existsSync(sessionFile))
+    die(`no session file found for session ${session}`);
+  return { session, sessionFile };
+}
+
+function findSessionFile(id: string): string | undefined {
+  const root = path.join(os.homedir(), ".pi", "agent", "sessions");
+  if (!fs.existsSync(root)) return undefined;
+  for (const dir of fs.readdirSync(root)) {
+    const full = path.join(root, dir);
+    try {
+      const hit = fs.readdirSync(full).find((f) => f.endsWith(`_${id}.jsonl`));
+      if (hit) return path.join(full, hit);
+    } catch {}
+  }
+  return undefined;
 }
 
 async function cmdPoll(p: Parsed): Promise<void> {
