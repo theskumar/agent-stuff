@@ -36,6 +36,7 @@
 import { StringEnum } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
+import { compactIfCold } from "./cold-compact.ts";
 import * as core from "./core.ts";
 import {
   type BuildContext,
@@ -385,6 +386,13 @@ export default function scheduleExtension(pi: ExtensionAPI): void {
 
   pi.on("session_shutdown", async () => {
     stopPolling();
+  });
+
+  // A scheduled prompt after the prompt cache expired: compact first, since
+  // the cache miss is already certain and a smaller context costs less to re-write.
+  pi.on("input", async (event, ctx) => {
+    await compactIfCold(event, ctx);
+    return { action: "continue" };
   });
 
   pi.on("agent_settled", async (_event, ctx) => {

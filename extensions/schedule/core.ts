@@ -141,6 +141,8 @@ export interface ScheduleConfig {
   headlessFallback: boolean;
   /** Kill a headless run after this many minutes. */
   headlessTimeoutMin: number;
+  /** Compact a cold conversation before a scheduled prompt (see cold-compact.ts). */
+  coldCompact?: { idleMin?: number; minTokens?: number; typed?: boolean };
 }
 
 const DEFAULT_CONFIG: ScheduleConfig = {
