@@ -50,7 +50,7 @@ pi TypeScript extensions. Source: [`extensions/`](extensions/).
 
 ## Global AGENTS.md
 
-[`agent/AGENTS.md`](agent/AGENTS.md) is symlinked to `~/.pi/agent/AGENTS.md` — global instructions loaded into every pi session. It carries the subagent-delegation nudge, and it is the only prompt channel claude-bridge forwards to Claude subprocesses (sanitized, as `# CLAUDE.md`); extension prompt sections are dropped at the bridge. A project-local `AGENTS.md` shadows it on the bridge side, and the sanitizer rewrites the bare word "pi" to "environment" — avoid it in this file.
+[`agent/AGENTS.md`](agent/AGENTS.md) is symlinked to `~/.pi/agent/AGENTS.md` — global instructions loaded into every pi session. It carries the subagent-delegation nudge. claude-bridge forwards pi's whole system prompt unchanged, including this file, project `AGENTS.md` files and extension prompt sections, and stops the Claude subprocess from loading any CLAUDE.md or AGENTS.md itself (`claudeMdExcludes`).
 
 ## Themes
 
