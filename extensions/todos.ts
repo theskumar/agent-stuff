@@ -1436,6 +1436,10 @@ export default function todosExtension(pi: ExtensionAPI) {
   pi.registerTool({
     name: "todo",
     label: "Todo",
+    // Codemode-only: rarely used, so keep its schema out of every request.
+    // Scripts read it with api("todo").
+    exposure: "codemode",
+    promptSnippet: `Manage file-based todos in ${todosDirLabel}`,
     description: `Manage file-based todos in ${todosDirLabel} (list, list-all, get, create, update, append, delete, claim, release). Title is the short summary; body is long-form markdown notes (update replaces, append adds). Todo ids are shown as TODO-<hex>; id parameters accept TODO-<hex> or the raw hex filename. Claim tasks before working on them to avoid conflicts, and close them when complete.`,
     parameters: TodoParams,
 

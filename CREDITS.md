@@ -20,7 +20,6 @@ When you vendor or adapt something, add a row here and keep the `(source: ...)` 
 |---|---|---|
 | [btw.ts](extensions/btw.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
 | [no-sleep.ts](extensions/no-sleep.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
-| [view-image.ts](extensions/view-image.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | |
 | [trust-github-repos.ts](extensions/trust-github-repos.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | Owner allowlist customized. |
 | [split-fork.ts](extensions/split-fork.ts) | [mitsuhiko/agent-stuff](https://github.com/mitsuhiko/agent-stuff) | Adapted: Ghostty to tmux/herdr. |
 | [handoff.ts](extensions/handoff.ts) | [hjanuschka/shitty-extensions](https://github.com/hjanuschka/shitty-extensions) | Adapted for mid-task continuation. |

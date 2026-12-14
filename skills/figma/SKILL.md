@@ -26,7 +26,7 @@ It writes four files to `~/.cache/figma-node/<file_key>/<node_id>/` and prints t
 | `typography.json` | Every distinct text style, with sample text | Font family, weight, size, line height, letter spacing |
 | `render.png` | 2x PNG of the node | Look at it before and after you build |
 
-Always look at `render.png`. Use whatever image viewer the harness has: `read` in the pi CLI, `view_image`, or the `browser` tool on the file path in Pi Pocket. Tall frames render tall: crop or downscale before viewing. The JSON says what the values are. The PNG shows what the designer meant.
+Always look at `render.png`. Use whatever image viewer the harness has: `read` in the pi CLI, or the `browser` tool on the file path in Pi Pocket. Tall frames render tall: crop or downscale before viewing. The JSON says what the values are. The PNG shows what the designer meant.
 
 Design-system frames often spell out their tokens as text ("16px / 400 / 1.5", "#6652ff"). List every text node in reading order to get the spec without any images:
 
