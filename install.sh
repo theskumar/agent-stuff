@@ -97,7 +97,6 @@ link "$REPO_DIR/prompts/security-audit.md" "$HOME/.claude/commands/security/audi
 CC_PROMPTS=(
   amazon-search
   summarize-url
-  go
   create_a_skill
   create_idea_compass
   create_micro_summary
