@@ -145,6 +145,8 @@ export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "watch",
     label: "Watch",
+    // Codemode-only, like schedule: no context cost until api("watch").
+    exposure: "codemode",
     description: DESCRIPTION,
     promptSnippet:
       "Watch Slack threads, PRs, Linear, Notion comments, calendar RSVPs or Gmail and get new activity posted here",
@@ -256,7 +258,7 @@ export default function (pi: ExtensionAPI) {
           return;
         }
         // Anything else is a request in words: let the model pick urls and options.
-        const prompt = `Use the watch tool for this: ${text}`;
+        const prompt = `Use the watch tool (call it from codemode) for this: ${text}`;
         if (ctx.isIdle()) pi.sendUserMessage(prompt);
         else pi.sendUserMessage(prompt, { deliverAs: "followUp" });
       } catch (error) {

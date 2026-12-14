@@ -402,6 +402,9 @@ export default function scheduleExtension(pi: ExtensionAPI): void {
   pi.registerTool({
     name: "schedule",
     label: "Schedule",
+    // Codemode-only: not declared to the model, so it costs no context until a script
+    // reads it with api("schedule"), and calling it never changes the declared tool set.
+    exposure: "codemode",
     description: DESCRIPTION,
     promptSnippet:
       "Schedule reminders, timed prompts and recurring polls that fire even with no terminal open",
@@ -528,7 +531,7 @@ export default function scheduleExtension(pi: ExtensionAPI): void {
   }
 
   function delegate(ctx: ExtensionContext, text: string): void {
-    const prompt = `Use the schedule tool for this: ${text}`;
+    const prompt = `Use the schedule tool (call it from codemode) for this: ${text}`;
     if (ctx.isIdle()) pi.sendUserMessage(prompt);
     else pi.sendUserMessage(prompt, { deliverAs: "followUp" });
   }

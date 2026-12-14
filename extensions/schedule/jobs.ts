@@ -378,7 +378,7 @@ export function composeMessage(job: Job, slot: number, now: number, checkOutput?
   lines.push(
     "",
     recurring
-      ? `This was scheduled earlier and nobody may be watching. Do the work, then end with a short summary that stands on its own. If this recurring job has served its purpose, cancel it with the schedule tool (action "cancel", id "${job.id}").`
+      ? `This was scheduled earlier and nobody may be watching. Do the work, then end with a short summary that stands on its own. If this recurring job has served its purpose, cancel it with the schedule tool from codemode (action "cancel", id "${job.id}").`
       : "This was scheduled earlier and nobody may be watching. Do the work, then end with a short summary that stands on its own.",
   );
   return lines.join("\n");
