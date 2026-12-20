@@ -19,6 +19,9 @@
  *   prompt), then the next slice of the other blocks in rotation. A new discussion on a quiet block of a
  *   long page can take ceil(blocks / 80) polls to surface; pages under ~80 blocks are fully asked each poll.
  * - Snippets are kept only for blocks that carry comments; one GET per newly commented block.
+ * - Time: each ntn call gets LIMITS.callMs and the whole poll LIMITS.pollMs, enforced here even when ntn
+ *   hangs and ignores its kill (the runner's check timeout is 120s, and a hung check stalls every job).
+ *   Blocks not asked before the poll's time runs out wait for the next poll; they don't count as failed.
  *
  * State: {edited, title, me: {user, bot, name}, blocks: [ids], hot: [ids], cursor, snip: {id: text},
  * users: {id: name}, capped}.
@@ -43,6 +46,47 @@ const MIN_ROTATE = 20;
 const MAX_SNIPPET_FETCH = 10;
 const CONCURRENCY = 8;
 const SNIPPET = 48;
+/** Hard time limits (ms); mutable for tests. */
+export const LIMITS = { callMs: 20_000, pollMs: 75_000, graceMs: 2_000 };
+
+class OutOfTime extends Error {}
+
+/**
+ * ctx with a deadline: every run gets at most LIMITS.callMs and never outlives the poll. The timer rejects
+ * even if the child never closes its pipes (ctx.run only settles once they close).
+ */
+function bounded(ctx: PollContext, deadline: number): PollContext {
+  return {
+    ...ctx,
+    run: (cmd, args, opts = {}) => {
+      const left = deadline - Date.now();
+      if (left <= 0) return Promise.reject(new OutOfTime("notion: poll time limit reached"));
+      const ms = Math.max(1, Math.min(opts.timeoutMs ?? LIMITS.callMs, LIMITS.callMs, left));
+      // Cut short by the poll's limit rather than its own: the call did not fail, it ran out of time.
+      const late = (error: unknown) =>
+        Date.now() >= deadline ? new OutOfTime("notion: poll time limit reached") : error;
+      return new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(
+          () =>
+            reject(
+              late(new Error(`${cmd} ${args.slice(0, 2).join(" ")}: no answer after ${ms}ms`)),
+            ),
+          ms + LIMITS.graceMs,
+        );
+        ctx.run(cmd, args, { ...opts, timeoutMs: ms }).then(
+          (out) => {
+            clearTimeout(timer);
+            resolve(out);
+          },
+          (error) => {
+            clearTimeout(timer);
+            reject(late(error));
+          },
+        );
+      });
+    },
+  };
+}
 /**
  * Not expanded: sub-pages and synced content live elsewhere; asking a table for comments also returns its
  * rows' comments, so rows need no calls of their own.
@@ -189,7 +233,7 @@ async function api<T>(
     ...Object.entries(query).map(([k, v]) => `${k}==${v}`),
   ];
   // An open stdin makes ntn wait for a request body; close it.
-  return JSON.parse(await ctx.run(ntn(), args, { timeoutMs: 30_000, input: "" })) as T;
+  return JSON.parse(await ctx.run(ntn(), args, { timeoutMs: LIMITS.callMs, input: "" })) as T;
 }
 
 async function whoami(ctx: PollContext): Promise<Me> {
@@ -392,7 +436,8 @@ export function pickBlocks(
   return { ask: [...hot, ...slice], cursor: (start + room) % cold.length };
 }
 
-async function poll(ref: Ref, state: unknown, ctx: PollContext): Promise<PollResult> {
+async function poll(ref: Ref, state: unknown, outer: PollContext): Promise<PollResult> {
+  const ctx = bounded(outer, Date.now() + LIMITS.pollMs);
   const prev = state as NotionState | undefined;
   const pageId = String(ref.page);
   const [page, me] = await Promise.all([
@@ -413,6 +458,7 @@ async function poll(ref: Ref, state: unknown, ctx: PollContext): Promise<PollRes
   const pick = pickBlocks(blocks, hot, prev?.cursor ?? 0, !prev);
   const ask = [pageId, ...pick.ask];
   const failed = new Set<string>();
+  const skipped = new Set<string>();
   const lists = await pool(ask, CONCURRENCY, async (id) => {
     try {
       const r = await api<{ results: Comment[] }>(ctx, "v1/comments", {
@@ -421,16 +467,22 @@ async function poll(ref: Ref, state: unknown, ctx: PollContext): Promise<PollRes
       });
       return r.results;
     } catch (error) {
-      failed.add(id);
+      if (error instanceof OutOfTime) skipped.add(id);
+      else failed.add(id);
       ctx.log(`notion comments ${id}: ${error instanceof Error ? error.message : error}`);
       return [] as Comment[];
     }
   });
-  if (failed.size > 0 && failed.size >= Math.max(1, lists.length / 2))
-    throw new Error(`notion: comments failed on ${failed.size} of ${lists.length} blocks`);
-  // A failed hot block stays hot; otherwise hot = asked blocks that answered with comments.
+  const asked = lists.length - skipped.size;
+  if (failed.size > 0 && failed.size >= Math.max(1, asked / 2))
+    throw new Error(`notion: comments failed on ${failed.size} of ${asked} blocks`);
+  // Nothing answered in time: ntn is stuck or far too slow; say so rather than report a quiet page.
+  if (skipped.size > 0 && asked - failed.size === 0)
+    throw new Error(`notion: no comment calls answered within ${LIMITS.pollMs / 1000}s`);
+  if (skipped.size) ctx.log(`notion ${pageId}: out of time, ${skipped.size} blocks wait`);
+  // A failed or skipped hot block stays hot; otherwise hot = asked blocks that answered with comments.
   const nextHot = pick.ask.filter(
-    (id, i) => lists[i + 1].length > 0 || (failed.has(id) && hot.includes(id)),
+    (id, i) => lists[i + 1].length > 0 || ((failed.has(id) || skipped.has(id)) && hot.includes(id)),
   );
   // Dedupe by id: a table and its row can both return a row's comment.
   const comments = [...new Map(lists.flat().map((c) => [c.id, c])).values()];

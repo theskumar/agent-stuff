@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { PollContext, Ref } from "../types.ts";
-import { notion, pickBlocks } from "./notion.ts";
+import { LIMITS, notion, pickBlocks } from "./notion.ts";
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/notion");
 const fixture = (name: string) => fs.readFileSync(path.join(DIR, name), "utf8");
@@ -214,6 +214,84 @@ test("a failing block is skipped; most failing throws", async () => {
     },
   };
   await assert.rejects(notion.poll(ref(), first.state, broken), /comments failed on 8 of 8/);
+});
+
+/** Run fn with short time limits, restoring the real ones after. */
+async function withLimits<T>(limits: Partial<typeof LIMITS>, fn: () => Promise<T>): Promise<T> {
+  const saved = { ...LIMITS };
+  Object.assign(LIMITS, limits);
+  try {
+    return await fn();
+  } finally {
+    Object.assign(LIMITS, saved);
+  }
+}
+
+const never = () => new Promise<string>(() => {});
+
+test("timeout: a hung ntn call is abandoned even if it never settles; the rest still report", async () => {
+  const first = await notion.poll(ref(), undefined, fakeCtx("page-1.json", "comments-1.json").ctx);
+  const { ctx } = fakeCtx("page-1.json", "comments-1.json");
+  const hung: PollContext = {
+    ...ctx,
+    run: (cmd, args, o) =>
+      args.includes(`block_id==${block(2)}`) ? never() : ctx.run(cmd, args, o),
+  };
+  const started = Date.now();
+  const r = await withLimits({ callMs: 50, graceMs: 20 }, () =>
+    notion.poll(ref(), first.state, hung),
+  );
+  assert.ok(Date.now() - started < 1000, "does not wait on the hung call");
+  assert.ok(r.events.some((e) => e.id === "comment:c0000000-0000-4000-8000-000000000001"));
+});
+
+test("timeout: a hung page fetch fails the poll quickly instead of blocking it", async () => {
+  const { ctx } = fakeCtx("page-1.json", "comments-1.json");
+  const hung: PollContext = { ...ctx, run: () => never() };
+  const started = Date.now();
+  await withLimits({ callMs: 50, graceMs: 20 }, () =>
+    assert.rejects(notion.poll(ref(), undefined, hung), /no answer after 50ms/),
+  );
+  assert.ok(Date.now() - started < 1000);
+});
+
+test("timeout: the poll's time limit skips unasked blocks without counting them as failed", async () => {
+  const first = await notion.poll(ref(), undefined, fakeCtx("page-1.json", "comments-1.json").ctx);
+  const { ctx, calls } = fakeCtx("page-1.json", "comments-1.json");
+  const logs: string[] = [];
+  const slow: PollContext = {
+    ...ctx,
+    log: (m) => logs.push(m),
+    run: async (cmd, args, o) => {
+      const quick = [`block_id==${PAGE}`, `block_id==${block(1)}`];
+      if (args[1] === "v1/comments" && !quick.some((q) => args.includes(q)))
+        await new Promise((r) => setTimeout(r, 400));
+      return ctx.run(cmd, args, o);
+    },
+  };
+  // The page and block 1 answer at once; the other blocks are slower than the poll's limit.
+  const started = Date.now();
+  const r = await withLimits({ pollMs: 120, callMs: 1000, graceMs: 20 }, () =>
+    notion.poll(ref(), first.state, slow),
+  );
+  assert.ok(Date.now() - started < 400, "stops at the poll's limit");
+  assert.ok(r.events.some((e) => e.id === "comment:c0000000-0000-4000-8000-000000000001"));
+  assert.equal(commentCalls(calls).length, 2, "only the quick calls answered");
+  assert.ok(
+    logs.some((m) => /out of time, 6 blocks wait/.test(m)),
+    "slow blocks wait for the next poll",
+  );
+  // Nothing answering in time is an error, not a quiet page.
+  const stuck: PollContext = {
+    ...ctx,
+    run: async (cmd, args, o) => {
+      if (args[1] === "v1/comments") await new Promise((r) => setTimeout(r, 400));
+      return ctx.run(cmd, args, o);
+    },
+  };
+  await withLimits({ pollMs: 120, callMs: 1000, graceMs: 20 }, () =>
+    assert.rejects(notion.poll(ref(), first.state, stuck), /no comment calls answered/),
+  );
 });
 
 test("a trashed page ends the watch", async () => {
