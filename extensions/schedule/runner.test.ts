@@ -15,6 +15,11 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-schedule-test-"));
 process.env.PI_SCHEDULE_DIR = dir;
 process.env.PI_WEB_ENV_FILE = "/dev/null";
 process.env.PI_WEB_PASSWORD = undefined;
+// Pi Pocket's data folder: only config.json's owner token is read.
+const pocketDir = path.join(dir, "pocket");
+fs.mkdirSync(pocketDir, { recursive: true });
+fs.writeFileSync(path.join(pocketDir, "config.json"), JSON.stringify({ ownerToken: "owner-tok" }));
+process.env.PI_POCKET_DIR = pocketDir;
 
 const core = await import("./core.ts");
 const jobs = await import("./jobs.ts");
@@ -24,6 +29,7 @@ interface Call {
   method: string;
   url: string;
   body: any;
+  headers: http.IncomingHttpHeaders;
 }
 
 const fake = {
@@ -31,6 +37,8 @@ const fake = {
   running: new Set<string>(),
   missing: new Set<string>(),
   seq: 0,
+  /** Status the fake Pi Pocket answers its deliver route with. */
+  pocketStatus: 200,
 };
 
 const server = http.createServer((req, res) => {
@@ -38,12 +46,16 @@ const server = http.createServer((req, res) => {
   req.on("data", (chunk) => (raw += chunk));
   req.on("end", () => {
     const body = raw ? JSON.parse(raw) : undefined;
-    fake.calls.push({ method: req.method ?? "", url: req.url ?? "", body });
+    fake.calls.push({ method: req.method ?? "", url: req.url ?? "", body, headers: req.headers });
     const send = (status: number, data: unknown) => {
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(data));
     };
     if (req.url === "/slow") return void setTimeout(() => send(200, {}), 500);
+    if (req.url === "/api/x/watch/deliver")
+      return fake.pocketStatus === 200
+        ? send(200, { sent: true })
+        : send(fake.pocketStatus, { error: "No such conversation." });
     if (req.url === "/api/agent/running")
       return send(200, { runningSessionIds: [...fake.running] });
     if (req.url === "/api/agent/new")
@@ -58,6 +70,7 @@ before(async () => {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   process.env.PI_SCHEDULE_PIWEB_URL = `http://127.0.0.1:${port}`;
+  process.env.PI_SCHEDULE_POCKET_URL = `http://127.0.0.1:${port}`;
   core.writeJsonAtomic(core.PATHS.config, { notify: [], headlessFallback: false });
 });
 
@@ -70,6 +83,7 @@ beforeEach(() => {
   fake.calls = [];
   fake.running.clear();
   fake.missing.clear();
+  fake.pocketStatus = 200;
   for (const job of core.listJobs()) core.deleteJob(job.id);
   fs.rmSync(core.PATHS.presence, { recursive: true, force: true });
 });
@@ -446,4 +460,90 @@ test("primeCheck reports what the check sees and sets the changed baseline", asy
   assert.ok(core.readState(job.id).lastCheckHash);
   const gated = add({ prompt: "x", every: "10m", check: "exit 1" });
   assert.match(await runner.primeCheck(gated), /exit 1, would not fire now/);
+});
+
+const POCKET = { conversationId: 73218, by: "user-1", key: "watch-wabc12", via: "watch" };
+
+test("pocket target: built from BuildContext.pocket; needs a conversation id", () => {
+  const job = add({ prompt: "x", every: "2m", target: "pocket", check: "true" }, T0, {
+    pocket: POCKET,
+  });
+  assert.equal(job.target.type, "pocket");
+  assert.equal(job.target.conversationId, 73218);
+  assert.equal(job.target.by, "user-1");
+  assert.equal(job.target.key, "watch-wabc12");
+  assert.equal(job.target.via, "watch");
+  assert.equal(job.target.sessionId, undefined);
+  assert.equal(job.until, T0 + core.SESSION_RECURRING_TTL_MS, "conversation loops expire");
+  assert.match(jobs.jobLine(job, core.readState(job.id), T0), /Pi Pocket conversation 73218/);
+  assert.throws(
+    () => jobs.buildJob({ prompt: "x", every: "2m", target: "pocket" }, ctx(T0)),
+    /conversation id/,
+  );
+});
+
+test("pocket target: a fire posts the check output to the watch drop-in with the owner token", async () => {
+  const job = add(
+    { prompt: "summarise, then ack", every: "2m", target: "pocket", check: "echo new stuff" },
+    T0,
+    { pocket: POCKET },
+  );
+  fake.running.add("conv-1");
+  assert.equal(await runner.processJob(job, env(T0 + 2 * MIN)), true);
+  const post = fake.calls.find((c) => c.url === "/api/x/watch/deliver");
+  assert.ok(post);
+  assert.equal(post.method, "POST");
+  assert.equal(post.headers.authorization, "Bearer owner-tok");
+  assert.equal(post.headers["x-pocket"], "1");
+  assert.deepEqual(post.body, {
+    conversationId: 73218,
+    by: "user-1",
+    key: `watch-wabc12-${T0 + 2 * MIN}`,
+    via: "watch",
+    instructions: "summarise, then ack",
+    payload: "new stuff",
+    jobId: job.id,
+  });
+  assert.ok(
+    !fake.calls.some((c) => c.url === "/api/agent/running" || c.url.startsWith("/api/agent/")),
+    "pocket jobs never touch pi-web",
+  );
+  const state = core.readState(job.id);
+  assert.equal(state.lastStatus, "fired");
+  assert.equal(state.runs, 1);
+  assert.equal(core.readRuns(job.id).at(-1)?.via, "pocket");
+});
+
+test("pocket target: failures are recorded; a gone conversation finishes the job", async () => {
+  const job = add({ prompt: "x", every: "2m", target: "pocket", check: "echo a" }, T0, {
+    pocket: POCKET,
+  });
+  fake.pocketStatus = 409;
+  await runner.processJob(job, env(T0 + 2 * MIN));
+  assert.match(core.readState(job.id).lastStatus ?? "", /^failed \(Pi Pocket: /);
+  assert.equal(core.readJob(job.id)?.status, "active", "409 is worth a later try");
+  fake.pocketStatus = 404;
+  await runner.processJob(job, env(T0 + 4 * MIN));
+  assert.match(core.readState(job.id).lastError ?? "", /watch drop-in on/);
+  fake.pocketStatus = 410;
+  await runner.processJob(job, env(T0 + 6 * MIN));
+  assert.equal(core.readJob(job.id)?.status, "done");
+  assert.match(core.readJob(job.id)?.doneReason ?? "", /no longer exists/);
+});
+
+test("pocket target: no owner token means no request, just a recorded failure", async () => {
+  const job = add({ prompt: "x", every: "2m", target: "pocket", check: "echo a" }, T0, {
+    pocket: POCKET,
+  });
+  fs.writeFileSync(path.join(pocketDir, "config.json"), "{}");
+  try {
+    await runner.processJob(job, env(T0 + 2 * MIN));
+  } finally {
+    fs.writeFileSync(
+      path.join(pocketDir, "config.json"),
+      JSON.stringify({ ownerToken: "owner-tok" }),
+    );
+  }
+  assert.equal(fake.calls.filter((c) => c.url === "/api/x/watch/deliver").length, 0);
+  assert.match(core.readState(job.id).lastError ?? "", /no owner token/);
 });

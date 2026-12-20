@@ -236,6 +236,7 @@ test("CLI: no target is refused; the running pi session is the default", () => {
   const refused = cli("add", log);
   assert.notEqual(refused.code, 0);
   assert.match(refused.out, /say where activity goes/);
+  assert.match(refused.out, /--pocket/, "points Pi Pocket callers at --pocket");
   assert.doesNotMatch(cli("list").out, /c\.log/, "no watch saved");
 
   const sessionFile = path.join(TMP, "env.jsonl");
@@ -253,6 +254,68 @@ test("CLI: no target is refused; the running pi session is the default", () => {
   );
   assert.equal(job.target.type, "session");
   assert.equal(job.target.sessionId, "env-sess");
+  cli("rm", info.id);
+});
+
+const readJob = (id: string) =>
+  JSON.parse(fs.readFileSync(path.join(TMP, "sched", "jobs", `${id}.json`), "utf8"));
+
+test("CLI: --pocket binds the watch to a Pi Pocket conversation", () => {
+  const log = path.join(TMP, "p.log");
+  fs.writeFileSync(log, "");
+  const bad = cli("add", log, "--pocket", "abc");
+  assert.notEqual(bad.code, 0);
+  assert.match(bad.out, /--pocket needs a Pi Pocket conversation id/);
+
+  const added = cli("add", log, "--pocket", "73218", "--pocket-by", "user-1", "--json");
+  assert.equal(added.code, 0, added.out);
+  const info = JSON.parse(added.out);
+  assert.equal(info.deliversTo, "pocket:73218");
+  const job = readJob(info.jobId);
+  assert.equal(job.kind, "prompt");
+  assert.deepEqual(
+    { ...job.target, cwd: undefined },
+    {
+      type: "pocket",
+      cwd: undefined,
+      conversationId: 73218,
+      by: "user-1",
+      key: `watch-${info.id}`,
+      via: "watch",
+    },
+  );
+  assert.match(job.prompt, /ack it with the watch tool: action "ack", id/);
+  assert.match(job.prompt, /never send, post, merge/);
+  assert.match(cli("show", info.id).out, /→ pocket:73218/);
+  cli("rm", info.id);
+});
+
+test("CLI: retarget moves a watch's job and re-sends pending activity to the new target", () => {
+  const log = path.join(TMP, "r.log");
+  fs.writeFileSync(log, "");
+  const info = JSON.parse(cli("add", log, "--remind", "--json").out);
+  const oldJob = readJob(info.jobId);
+  assert.equal(oldJob.kind, "remind");
+  fs.appendFileSync(log, "hello\n");
+  assert.equal(cli("poll", info.id).code, 0);
+  assert.equal(cli("poll", info.id).code, 1, "backing off");
+
+  const moved = cli("retarget", info.id, "--pocket", "42");
+  assert.equal(moved.code, 0, moved.out);
+  assert.match(moved.out, /now delivers to pocket:42/);
+  assert.match(moved.out, /1 pending go there/);
+  const shown = JSON.parse(cli("show", info.id, "--json").out);
+  assert.notEqual(shown.jobId, info.jobId);
+  assert.ok(!fs.existsSync(path.join(TMP, "sched", "jobs", `${info.jobId}.json`)), "old job gone");
+  const job = readJob(shown.jobId);
+  assert.equal(job.target.type, "pocket");
+  assert.equal(job.target.conversationId, 42);
+  assert.equal(job.target.cwd, oldJob.target.cwd, "keeps the old job's cwd");
+  assert.equal(job.check.command, oldJob.check.command);
+  const polled = cli("poll", info.id);
+  assert.equal(polled.code, 0, "the new target hears about pending activity at once");
+  assert.match(polled.out, /hello/);
+  assert.notEqual(cli("retarget", info.id).code, 0, "needs a target");
   cli("rm", info.id);
 });
 

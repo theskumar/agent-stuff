@@ -36,7 +36,8 @@ export interface JobInput {
   until?: string;
   /** 0 clears. */
   maxRuns?: number;
-  target?: "new" | "session";
+  /** "pocket" needs BuildContext.pocket (CLI and watch only; the tool never offers it). */
+  target?: "new" | "session" | "pocket";
   cwd?: string;
   /** provider/id; empty string clears. */
   model?: string;
@@ -57,6 +58,8 @@ export interface BuildContext {
   /** Whether this host can receive scheduled prompts into the current conversation. */
   canTargetSession: boolean;
   origin: Job["origin"];
+  /** Pi Pocket conversation for target "pocket": delivered through the watch drop-in's inbox route. */
+  pocket?: { conversationId: number; by?: string; key?: string; via?: string };
 }
 
 const present = (value: string | undefined): value is string => Boolean(value?.trim());
@@ -158,6 +161,13 @@ export function buildJob(input: JobInput, bc: BuildContext): Job {
     targetType = "new";
   }
   const sessionTarget = kind === "prompt" && targetType === "session";
+  const pocketTarget = kind === "prompt" && targetType === "pocket";
+  if (
+    pocketTarget &&
+    !(Number.isSafeInteger(bc.pocket?.conversationId) && bc.pocket!.conversationId > 0)
+  ) {
+    throw new Error("target pocket needs a Pi Pocket conversation id.");
+  }
 
   const active = core.listJobs().filter((job) => job.status === "active").length;
   if (active >= core.MAX_ACTIVE_JOBS) {
@@ -169,7 +179,8 @@ export function buildJob(input: JobInput, bc: BuildContext): Job {
   // Forgotten loops and polls end on their own; an explicit until overrides.
   let until: number | undefined;
   if (present(input.until)) until = parseUntil(input.until, now);
-  else if (sessionTarget && recurring) until = now + core.SESSION_RECURRING_TTL_MS;
+  else if ((sessionTarget || pocketTarget) && recurring)
+    until = now + core.SESSION_RECURRING_TTL_MS;
   else if (present(input.check) && recurring) until = now + core.CHECK_RECURRING_TTL_MS;
 
   // Validate model and thinking even when a conversation target ignores them.
@@ -184,11 +195,12 @@ export function buildJob(input: JobInput, bc: BuildContext): Job {
     prompt,
     schedule,
     target: {
-      type: sessionTarget ? "session" : "new",
+      type: sessionTarget ? "session" : pocketTarget ? "pocket" : "new",
       cwd: checkCwd(input.cwd ?? bc.cwd, bc.cwd),
-      ...(model && !sessionTarget ? { model } : {}),
-      ...(thinking && !sessionTarget ? { thinking } : {}),
+      ...(model && !sessionTarget && !pocketTarget ? { model } : {}),
+      ...(thinking && !sessionTarget && !pocketTarget ? { thinking } : {}),
       ...(sessionTarget ? { sessionId: bc.sessionId, sessionFile: bc.sessionFile } : {}),
+      ...(pocketTarget ? pocketFields(bc.pocket!) : {}),
     },
     ...(present(input.check)
       ? { check: { command: input.check.trim(), when: input.checkWhen ?? "success" } }
@@ -203,6 +215,15 @@ export function buildJob(input: JobInput, bc: BuildContext): Job {
   };
   if (job.schedule.type === "once" && job.maxRuns) job.maxRuns = undefined;
   return job;
+}
+
+function pocketFields(pocket: NonNullable<BuildContext["pocket"]>): Partial<Job["target"]> {
+  return {
+    conversationId: pocket.conversationId,
+    ...(pocket.by ? { by: pocket.by } : {}),
+    ...(pocket.key ? { key: pocket.key } : {}),
+    ...(pocket.via ? { via: pocket.via } : {}),
+  };
 }
 
 /** Apply an update in place semantics (returns a new object). Timing changes restart the slot clock. */
@@ -226,7 +247,10 @@ export function applyUpdate(job: Job, input: JobInput, bc: BuildContext): Job {
   if (input.prompt !== undefined) next.prompt = checkPrompt(input.prompt);
   if (present(input.name)) next.name = input.name.trim();
   if (input.kind) next.kind = input.kind;
-  if (input.target === "session") {
+  if (input.target === "pocket") {
+    if (!bc.pocket) throw new Error("target pocket needs a Pi Pocket conversation id.");
+    next.target = { type: "pocket", cwd: next.target.cwd, ...pocketFields(bc.pocket) };
+  } else if (input.target === "session") {
     if (!bc.canTargetSession || !bc.sessionId) {
       throw new Error('This host cannot post into the current conversation; use target "new".');
     }
@@ -296,6 +320,7 @@ export function upcoming(job: Job, now: number, count = 3): number[] {
 function targetLabel(job: Job): string {
   if (job.kind === "remind") return "notification";
   if (job.target.type === "session") return "this conversation";
+  if (job.target.type === "pocket") return `Pi Pocket conversation ${job.target.conversationId}`;
   const bits = [`new session in ${tildify(job.target.cwd)}`];
   if (job.target.model) bits.push(job.target.model);
   if (job.target.thinking) bits.push(`thinking ${job.target.thinking}`);

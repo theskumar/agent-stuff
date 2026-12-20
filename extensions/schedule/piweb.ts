@@ -15,6 +15,8 @@ import { pidAlive, readJson } from "./core.ts";
 export interface PiWeb {
   url: string;
   auth?: string;
+  /** Extra request headers (Pi Pocket's routes need X-Pocket). */
+  headers?: Record<string, string>;
 }
 
 export interface ApiResult<T = unknown> {
@@ -103,7 +105,7 @@ export async function api<T = any>(
   timeoutMs = 20_000,
 ): Promise<ApiResult<T>> {
   // No Origin header: pi-web rejects cross-site browser requests, not plain clients.
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...pw.headers };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (pw.auth) headers.authorization = pw.auth;
   let response: Response;

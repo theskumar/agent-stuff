@@ -8,6 +8,8 @@
  *   prompt -> session   pi-web posts into the conversation (resuming it from
  *                       disk if needed); a terminal session that has the
  *                       conversation open delivers it itself instead
+ *   prompt -> pocket    the watch drop-in in Pi Pocket hands it to the conversation's
+ *                       inbox (fenced, once per key); no fallback, a failure is recorded
  *   pi-web unreachable  headless "pi -p" fallback, result as a notification
  *                       (a pi-web timeout is not "unreachable": it may still
  *                       act, so it is recorded as failed, never retried)
@@ -32,6 +34,7 @@ import {
   sendPrompt,
   startSession,
 } from "./piweb.ts";
+import { deliverToPocket, discoverPocket } from "./pocket.ts";
 import { dueSlot, nextSlots } from "./when.ts";
 
 export interface RunnerEnv {
@@ -41,6 +44,8 @@ export interface RunnerEnv {
   log: (line: string) => void;
   /** Lazily fetched once per tick; null when pi-web did not answer. */
   running?: Set<string> | null;
+  /** Pi Pocket's address and owner token, read on the first pocket delivery of a tick. */
+  pocket?: ReturnType<typeof discoverPocket>;
 }
 
 export function makeEnv(log: (line: string) => void = () => {}, now = Date.now()): RunnerEnv {
@@ -343,6 +348,11 @@ async function deliver(
     return;
   }
 
+  if (job.target.type === "pocket") {
+    await deliverPocket(job, state, slot, env, checkOutput, base);
+    return;
+  }
+
   const message = composeMessage(job, slot, now, checkOutput);
   if (local) {
     local.send(message);
@@ -407,6 +417,49 @@ async function deliver(
 }
 
 /**
+ * Hand one fire to Pi Pocket. The job's prompt is the instructions (outside the fence); the check output is
+ * the payload (inside it). The key is per slot, so each fire delivers once even if the runner retries.
+ */
+async function deliverPocket(
+  job: Job,
+  state: JobState,
+  slot: number,
+  env: RunnerEnv,
+  checkOutput: string | undefined,
+  base: RecordExtra,
+): Promise<void> {
+  const now = env.now;
+  const target = job.target;
+  const conversation = String(target.conversationId);
+  env.pocket ??= discoverPocket(env.config.pocketUrl);
+  const sent = await deliverToPocket(env.pocket, {
+    conversationId: target.conversationId ?? 0,
+    ...(target.by ? { by: target.by } : {}),
+    key: `${target.key ?? `schedule-${job.id}`}-${Math.trunc(slot)}`,
+    via: target.via ?? "schedule",
+    // The inbox takes 4,000 characters of instructions; keep the prompt's lines.
+    instructions: job.prompt.slice(0, 4000),
+    payload: checkOutput?.trim() || `(job ${job.id} "${job.name}" fired with no check output)`,
+    jobId: job.id,
+  });
+  if (sent.ok) {
+    const detail = sent.data?.sent === false ? "already delivered" : undefined;
+    record(job, state, slot, now, "fired", {
+      ...base,
+      via: "pocket",
+      sessionId: `pocket:${conversation}`,
+      ...(detail ? { detail } : {}),
+    });
+    env.log(`${job.id}: delivered to Pi Pocket conversation ${conversation}`);
+    return;
+  }
+  const detail = `Pi Pocket: ${sent.error ?? `HTTP ${sent.status}`}`;
+  record(job, state, slot, now, "failed", { ...base, via: "pocket", detail });
+  env.log(`${job.id}: ${detail}`);
+  if (sent.status === 410 && !base.manual) finishJob(job, "conversation no longer exists", now);
+}
+
+/**
  * The job as it is now, if it may still fire this slot. A cancel, pause or
  * edit made while its check ran wins over the slot already claimed.
  */
@@ -439,7 +492,8 @@ export async function processJob(job: Job, env: RunnerEnv): Promise<boolean> {
   // A terminal session with this conversation open delivers it itself.
   if (sessionJob && core.presenceLive(job.target.sessionId ?? "", now)) return false;
 
-  if (job.kind === "prompt") {
+  // Pocket jobs never wait: the inbox queues a delivery until the conversation's next pause.
+  if (job.kind === "prompt" && job.target.type !== "pocket") {
     const headlessBusy = state.headlessPid !== undefined && core.pidAlive(state.headlessPid);
     const busy = await running(env);
     if (sessionJob && (headlessBusy || busy?.has(job.target.sessionId ?? ""))) {

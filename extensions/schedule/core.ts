@@ -52,13 +52,22 @@ export type JobStatus = "active" | "paused" | "done";
 export type CheckWhen = "success" | "failure" | "changed";
 
 export interface JobTarget {
-  /** "new": fresh session per fire in cwd. "session": post into an existing conversation. */
-  type: "new" | "session";
+  /**
+   * "new": fresh session per fire in cwd. "session": post into an existing pi conversation.
+   * "pocket": deliver into a Pi Pocket conversation through its inbox (see pocket.ts).
+   */
+  type: "new" | "session" | "pocket";
   cwd: string;
   model?: string;
   thinking?: string;
   sessionId?: string;
   sessionFile?: string;
+  /** pocket: the conversation id, and the person Pi works for on the delivery (default: the owner). */
+  conversationId?: number;
+  by?: string;
+  /** pocket: delivery key prefix (each fire adds its slot) and the `[via …]` label. */
+  key?: string;
+  via?: string;
 }
 
 export interface JobCheck {
@@ -124,7 +133,7 @@ export interface RunRecord {
   name?: string;
   slot?: number;
   status: RunStatus;
-  via?: "pi-web" | "tui" | "headless" | "notify";
+  via?: "pi-web" | "tui" | "headless" | "notify" | "pocket";
   sessionId?: string;
   detail?: string;
 }
@@ -137,6 +146,8 @@ export interface ScheduleConfig {
   defaultThinking?: string;
   /** Override pi-web's base URL (default: discovered from ~/.pi/agent/pi-web-run). */
   piWebUrl?: string;
+  /** Override Pi Pocket's base URL (default: discovered from ~/.pi-pocket/launcher-running.json). */
+  pocketUrl?: string;
   /** Run with headless "pi -p" when pi-web is unreachable. */
   headlessFallback: boolean;
   /** Kill a headless run after this many minutes. */

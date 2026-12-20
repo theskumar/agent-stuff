@@ -40,6 +40,13 @@ for ext in "$REPO_DIR"/extensions/*/; do
   link "${ext%/}" "$HOME/.pi/agent/extensions/$name"
 done
 
+echo "==> Pi Pocket drop-ins → ~/.pi-pocket/extensions/"
+# Only where Pi Pocket is set up. A new drop-in starts off: turn it on in Pi Pocket's Menu → Extensions.
+POCKET_EXT="${PI_POCKET_DIR:-$HOME/.pi-pocket}/extensions"
+if [ -d "$POCKET_EXT" ]; then
+  link "$REPO_DIR/extensions/watch/pocket.ts" "$POCKET_EXT/watch.ts"
+fi
+
 echo "==> Prompts → ~/.pi/agent/prompts/"
 for prompt in "$REPO_DIR"/prompts/*.md; do
   name="$(basename "$prompt")"
@@ -113,7 +120,7 @@ echo "==> Pruning dead symlinks"
 # Only links this script made (they point into the repo or ~/.agents/skills).
 # `! -exec test -e` instead of GNU-only `-xtype l`, so this works on macOS.
 # ~/.claude/skills/synced belongs to Claude Desktop; leave it alone.
-{ find "$HOME/.pi/agent" "$HOME/.agents" "$HOME/.claude" "$HOME/.local/bin" \
+{ find "$HOME/.pi/agent" "$HOME/.agents" "$HOME/.claude" "$HOME/.local/bin" "$POCKET_EXT" \
        -path "$HOME/.claude/skills/synced" -prune -o \
        -type l ! -exec test -e {} \; -print 2>/dev/null || true; } |
   while IFS= read -r dead; do
