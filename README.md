@@ -55,13 +55,12 @@ Plugins used in [Pi Roam](https://pi.dev/roam), the browser-based server for pi 
 | Plugin | Source | Purpose | Status |
 |---|---|---|---|
 | Clove (`theskumar.clove`) | `git:github.com/theskumar/pi-roam-clove` | Points agents to `clove new` and blocks `git worktree add` in clove-managed repos; the Pi Roam counterpart of `clove-guard.ts` | Adopted |
-| Claude Bridge (`theskumar.claude-bridge`) | `~/code/pi-roam-claude-bridge` (private) | Claude models through Claude Code on a subscription, using the `pi-claude-bridge` fork, plus a notice when a turn misses the prompt cache | Adopted; provider under review against the next row |
-| Claude Code (`ultimate.claude-code`) | `git:github.com/HazAT/pi-roam-plugins@f021e8053409515da367cf2a2db646cc3495ae8f` | HazAT's Claude Code provider: plan usage, model discovery, 1-hour cache | On trial since 2026-12-23 for new sessions; pinned to the reviewed commit |
+| Claude Code (`ultimate.claude-code`) | `git:github.com/HazAT/pi-roam-plugins@f021e8053409515da367cf2a2db646cc3495ae8f` | HazAT's Claude Code provider: plan usage, model discovery, 1-hour cache | Adopted; pinned to the reviewed commit |
 | Linear (`theskumar.linear`) | `~/code/pi-roam-linear` (not in git) | Linear board in the sidebar and tickets connected to sessions | Removed 2026-12-23; code kept |
 | Quick Quote (`quickquote.selection`) | `git:github.com/StevenWong12/pi-roam-quick-quote@1a18db2432050ca34b80528c1ee4fec2275a3fb9` | Select text in a message and click **Quote** to add it to the draft (MIT) | On trial since 2026-12-24; v0.4.0, pinned to the reviewed commit. Relies on a Pi Roam internal, so check it after Pi upgrades |
 | Annotations (`sagmans.annotations`) | [sagmans/pi-roam-annotations](https://github.com/sagmans/pi-roam-annotations) | Inline notes on assistant answers, sent with the next prompt | Not adopted: its MIT-NC license forbids use in connection with Claude or Claude Code |
 
-If the HazAT trial goes well, the Claude Bridge provider retires and only its cache-miss notice stays. Before updating a pinned third-party plugin, read its diff and license: plugins run with full access to Pi.
+Before updating a pinned third-party plugin, read its diff and license: plugins run with full access to Pi.
 
 ## Global AGENTS.md
 
