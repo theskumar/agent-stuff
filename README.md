@@ -48,6 +48,21 @@ pi TypeScript extensions. Source: [`extensions/`](extensions/).
 | `npm:pi-web-access` | Nico Bailon's web tools: `web_search`, `fetch_content`, `get_search_content`, `source_check`. Installed globally, pinned. Search runs through the ChatGPT login with Exa as fallback. Config: `~/.pi/agent/web-search.json`. Replaces the removed `codex-web-search.ts` and `ketch` skill. See [nicobailon/pi-web-access](https://github.com/nicobailon/pi-web-access). |
 | `npm:pi-blackhole` | k0valik's compaction plus memory package. Replaces the LLM summary behind `/compact` with a deterministic one, and adds `/blackhole` and the `recall` tool for searching the full session file. Installed globally. Global config `~/.pi/agent/pi-blackhole/pi-blackhole-config.json`: auto compaction at 140K tokens, summaries appended, memory workers off. This repo's [`.pi/pi-blackhole-config.json`](.pi/pi-blackhole-config.json) also keeps memory off. See [k0valik/pi-blackhole](https://github.com/k0valik/pi-blackhole). |
 
+## Pi Roam plugins
+
+Plugins used in [Pi Roam](https://pi.dev/roam), the browser-based server for pi agents. Pi Roam doesn't load the pi CLI extensions above. The plugins live in their own repos and `install.sh` doesn't touch them; add one with `pi-roam plugin install <source>`. Status as of 2026-12-24.
+
+| Plugin | Source | Purpose | Status |
+|---|---|---|---|
+| Clove (`theskumar.clove`) | `git:github.com/theskumar/pi-roam-clove` | Points agents to `clove new` and blocks `git worktree add` in clove-managed repos; the Pi Roam counterpart of `clove-guard.ts` | Adopted |
+| Claude Bridge (`theskumar.claude-bridge`) | `~/code/pi-roam-claude-bridge` (private) | Claude models through Claude Code on a subscription, using the `pi-claude-bridge` fork, plus a notice when a turn misses the prompt cache | Adopted; provider under review against the next row |
+| Claude Code (`ultimate.claude-code`) | `git:github.com/HazAT/pi-roam-plugins@f021e8053409515da367cf2a2db646cc3495ae8f` | HazAT's Claude Code provider: plan usage, model discovery, 1-hour cache | On trial since 2026-12-23 for new sessions; pinned to the reviewed commit |
+| Linear (`theskumar.linear`) | `~/code/pi-roam-linear` (not in git) | Linear board in the sidebar and tickets connected to sessions | Removed 2026-12-23; code kept |
+| Quick Quote (`quickquote.selection`) | `git:github.com/StevenWong12/pi-roam-quick-quote@1a18db2432050ca34b80528c1ee4fec2275a3fb9` | Select text in a message and click **Quote** to add it to the draft (MIT) | On trial since 2026-12-24; v0.4.0, pinned to the reviewed commit. Relies on a Pi Roam internal, so check it after Pi upgrades |
+| Annotations (`sagmans.annotations`) | [sagmans/pi-roam-annotations](https://github.com/sagmans/pi-roam-annotations) | Inline notes on assistant answers, sent with the next prompt | Not adopted: its MIT-NC license forbids use in connection with Claude or Claude Code |
+
+If the HazAT trial goes well, the Claude Bridge provider retires and only its cache-miss notice stays. Before updating a pinned third-party plugin, read its diff and license: plugins run with full access to Pi.
+
 ## Global AGENTS.md
 
 [`agent/AGENTS.md`](agent/AGENTS.md) is symlinked to `~/.pi/agent/AGENTS.md` — global instructions loaded into every pi session. It carries the subagent-delegation nudge. claude-bridge forwards pi's whole system prompt unchanged, including this file, project `AGENTS.md` files and extension prompt sections, and stops the Claude subprocess from loading any CLAUDE.md or AGENTS.md itself (`claudeMdExcludes`).
